@@ -13,4 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\desktop\AuroraAudio.Core\AuroraAudio.Core.csproj" />
   </ItemGroup>
+  <ItemGroup Condition="'$(AuroraPayloadZip)' != '' and Exists('$(AuroraPayloadZip)')">
+    <EmbeddedResource Include="$(AuroraPayloadZip)" LogicalName="AuroraAudio.Payload.zip" />
+  </ItemGroup>
 </Project>

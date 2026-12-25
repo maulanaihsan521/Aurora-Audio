@@ -10,6 +10,7 @@ artifacts/release/
 artifacts/qa/
 artifacts/*.zip
 artifacts/*.log
+artifacts/*.exe
 
 # Database & berkas lokal
 *.db

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO.Compression;
 using System.Security.Principal;
 using AuroraAudio.Core.Contracts;
 using Microsoft.Win32;
@@ -12,6 +13,7 @@ internal static class InstallerEngine
     public const string Version = AppInfo.Version;
     public const string AppExeName = "AuroraAudio.exe";
     public const string SetupExeName = "AuroraAudio.Setup.exe";
+    public const string EmbeddedPayloadResource = "AuroraAudio.Payload.zip";
     public const string UninstallKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\AuroraAudioProfessional";
     public const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
     public const string RunValueName = "AuroraAudioProfessional";
@@ -52,10 +54,45 @@ internal static class InstallerEngine
         return answer is "y" or "ya" or "yes";
     }
 
-    private static string? DefaultSourceDir()
+    private static bool HasEmbeddedPayload()
     {
-        string beside = Path.Combine(AppContext.BaseDirectory, "payload");
-        return Directory.Exists(beside) ? beside : AppContext.BaseDirectory;
+        using var stream = typeof(InstallerEngine).Assembly.GetManifestResourceStream(EmbeddedPayloadResource);
+        return stream != null;
+    }
+
+    /// <summary>Extracts the embedded single-file payload archive into a unique temp folder. Caller must delete it.</summary>
+    private static string ExtractEmbeddedPayload()
+    {
+        using var stream = typeof(InstallerEngine).Assembly.GetManifestResourceStream(EmbeddedPayloadResource)
+            ?? throw new InvalidOperationException("Sumber daya payload tertanam tidak ditemukan di installer.");
+        string dir = Path.Combine(Path.GetTempPath(), "AuroraAudioSetup", "payload-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            ZipFile.ExtractToDirectory(stream, dir, overwriteFiles: true);
+            return dir;
+        }
+        catch
+        {
+            TryDeleteDirectory(dir);
+            throw;
+        }
+    }
+
+    private static void TryDeleteDirectory(string dir)
+    {
+        for (int attempt = 0; attempt < 4; attempt++)
+        {
+            try
+            {
+                if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
+                return;
+            }
+            catch
+            {
+                Thread.Sleep(150);
+            }
+        }
     }
 
     private static bool ValidatePayload(string source, out List<string> missing)
@@ -82,15 +119,56 @@ internal static class InstallerEngine
     // ------------------------------------------------------------------
     public static int Install(SetupOptions o)
     {
+        string? embeddedTemp = null;
+        try
+        {
+            return InstallCore(o, out embeddedTemp);
+        }
+        finally
+        {
+            if (embeddedTemp != null) TryDeleteDirectory(embeddedTemp);
+        }
+    }
+
+    private static int InstallCore(SetupOptions o, out string? embeddedTemp)
+    {
+        embeddedTemp = null;
         Console.WriteLine($"{AppName} {Version} - Installer");
         Console.WriteLine($"Mode       : {(o.Silent ? "silent" : "interaktif")}{(o.DryRun ? " (dry-run)" : string.Empty)}{(o.Sandbox ? " [sandbox]" : string.Empty)}");
         Console.WriteLine($"Builder    : {(IsElevated() ? "Administrator" : "per-user (tanpa admin)")}");
 
-        string source = NormalizeDir(o.SourceDir ?? DefaultSourceDir()!);
+        string source;
+        bool embeddedSource = false;
+        if (o.SourceDir != null)
+        {
+            source = NormalizeDir(o.SourceDir);
+        }
+        else
+        {
+            string beside = Path.Combine(AppContext.BaseDirectory, "payload");
+            if (Directory.Exists(beside))
+            {
+                source = NormalizeDir(beside);
+            }
+            else if (HasEmbeddedPayload())
+            {
+                Console.WriteLine("Payload    : tertanam di installer (single-file), mengekstrak sementara...");
+                embeddedTemp = ExtractEmbeddedPayload();
+                source = embeddedTemp;
+                embeddedSource = true;
+            }
+            else
+            {
+                source = NormalizeDir(AppContext.BaseDirectory);
+            }
+        }
+
         if (!ValidatePayload(source, out var missing))
         {
             Console.Error.WriteLine($"[GAGAL] Payload tidak lengkap di '{source}'. File hilang: {string.Join(", ", missing)}");
-            Console.Error.WriteLine("Pastikan folder 'payload' berada di samping AuroraAudio.Setup.exe atau gunakan --source.");
+            Console.Error.WriteLine(embeddedSource
+                ? "Payload tertanam rusak atau tidak lengkap. Unduh ulang installer single-file dari halaman rilis resmi."
+                : "Sertakan folder 'payload' di samping AuroraAudio.Setup.exe, gunakan --source, atau gunakan installer single-file resmi.");
             return 1;
         }
 
@@ -115,7 +193,7 @@ internal static class InstallerEngine
         string targetSetup = Path.Combine(target, SetupExeName);
         bool upgrading = File.Exists(Path.Combine(target, AppExeName)) || ReadInstallLocation() != null;
 
-        Console.WriteLine($"Sumber     : {source}");
+        Console.WriteLine($"Sumber     : {(embeddedSource ? "payload tertanam (single-file)" : source)}");
         Console.WriteLine($"Tujuan     : {target}");
         Console.WriteLine($"Status     : {(upgrading ? "memperbarui instalasi yang ada" : "instalasi baru")}");
 
@@ -190,7 +268,7 @@ internal static class InstallerEngine
                 ShortcutHelper.Create(StartMenuUninstallShortcut, targetSetup, target, "Uninstall Aurora Audio", targetSetup, "--uninstall");
                 if (!o.NoDesktopShortcut)
                     ShortcutHelper.Create(DesktopShortcut, appExe, target, "Aurora Audio Professional", appExe);
-                WriteUninstallRegistry(target, source, targetSetup, installedBytes);
+                WriteUninstallRegistry(target, embeddedSource ? "embedded" : source, targetSetup, installedBytes);
             }
             catch (Exception ex)
             {

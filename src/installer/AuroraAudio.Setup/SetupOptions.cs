@@ -85,13 +85,17 @@ internal sealed class SetupOptions
         Console.WriteLine("""
             AURORA AUDIO PROFESSIONAL 1.0.0 - Installer per-user (tanpa admin)
 
+            Installer single-file ini sudah membawa seluruh payload aplikasi (self-contained,
+            tanpa perlu .NET terpasang). Cukup jalankan AuroraAudio.Setup.exe dari folder mana pun.
+
             Pemakaian:
               AuroraAudio.Setup.exe [opsi]
 
             Opsi instalasi:
               --dir <folder>            Folder instalasi (default: %LOCALAPPDATA%\Programs\AuroraAudio)
-              --source <folder>         Folder payload (default: .\payload di samping installer)
-              --silent                  Tanpa pertanyaan (default jawaban aman: APO tidak didaftarkan)
+              --source <folder>         Folder payload eksternal (opsional; default: payload tertanam,
+                                        atau .\payload di samping installer bila folder itu ada)
+              --silent                  Tanpa pertanyaan (otomatis penuh; default aman: APO tidak didaftarkan)
               --no-desktop-shortcut     Jangan buat shortcut Desktop
               --dry-run                 Tampilkan rencana tanpa mengubah file/registry
               --with-apo                Minta pendaftaran APO system-wide (opsional, butuh admin,
@@ -108,7 +112,8 @@ internal sealed class SetupOptions
                                         shortcut, APO, atau data pengguna.
 
             Contoh:
-              AuroraAudio.Setup.exe --silent
+              AuroraAudio.Setup.exe                 (klik dua kali, konfirmasi sekali, lalu terpasang)
+              AuroraAudio.Setup.exe --silent        (otomatis penuh tanpa pertanyaan)
               AuroraAudio.Setup.exe --uninstall --silent
               AuroraAudio.Setup.exe --uninstall --remove-data --silent
             """);

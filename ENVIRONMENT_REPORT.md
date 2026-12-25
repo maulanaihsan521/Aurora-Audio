@@ -1,6 +1,6 @@
 # ENVIRONMENT REPORT — AURORA AUDIO PROFESSIONAL v1.0.0
 
-Tanggal audit: **24 Desember 2026** (diperbarui **25 Desember 2026** setelah review responsivitas)
+Tanggal audit: **24 Desember 2026** (diperbarui **25 Desember 2026** setelah review responsivitas & installer single-file)
 Lokasi kerja aktif: `C:\Users\lenovo\Projects\AuroraAudio`
 Lokasi asli (tidak dapat ditulis): `C:\Users\lenovo\Music\APLIKASI AURORA AUDIO`
 
@@ -67,7 +67,8 @@ Lokasi asli (tidak dapat ditulis): `C:\Users\lenovo\Music\APLIKASI AURORA AUDIO`
 | Engine loopback live | Berjalan: 48 kHz, 2 ch, 32-bit float, FFT 4096 |
 | Uji sinyal live (multi-tone 100 Hz / 1 kHz / 4 kHz / 10 kHz) | **Terverifikasi** — loopback → DSP → analyzer menampilkan 4 peak pada frekuensi tersebut; `Peak -4.6 dBFS`, `RMS -12.6 dBFS`, `Frames 98.304`, `DSP 101.888`, `Clipped 0 sample`, `Shared Parameter Block Normal` (`artifacts\qa\live-shots`) |
 | Screenshot UI | 20 PNG (10 halaman × tema terang/gelap) di `artifacts\screenshots` |
-| Installer sandbox (salin → jalankan aplikasi → uninstall) | **Sukses** |
+| Installer standalone (`AuroraAudio-1.0.0-win-x64-Setup.exe`) | **Terverifikasi** — 97,2 MB (101.961.088 byte), payload tertanam; dijalankan dari folder terisolasi berisi hanya EXE: `--help` exit 0, `--silent --sandbox` exit 0 (3,1 dtk, 263 file / 246,4 MB terpasang), interaktif via stdin exit 0, 0 folder temp tersisa |
+| Installer sandbox (instal → jalankan aplikasi → uninstall) | **Sukses** — aplikasi terpasang live (window 1520×848 di (8,8), DPI 120, DB SQLite tertulis, exit 0); uninstall dari luar dan self-uninstall menghapus folder, 0 proses tertinggal |
 | Uji interaktif aplikasi (start → window tampil → tutup) | **Sukses**, exit code `0`, log & DB SQLite tertulis |
 | QA performa (payload Release, 8 detik, UI FPS 30) | **Dashboard 2000–2750 ms CPU / 24,8–33,5% one-core** (sebelum optimasi 4656 ms / 57,9–58,2%); halaman statis Equalizer/Presets 10–17% one-core; working set ±145–152 MB |
 | QA tipografi | Seluruh `FontSize` XAML pada skala bulat 11·12·13·14·15·16·17·20·22·24 (+28/40); 20 PNG terang/gelap direview, stderr kosong |
@@ -95,7 +96,8 @@ Lokasi asli (tidak dapat ditulis): `C:\Users\lenovo\Music\APLIKASI AURORA AUDIO`
 8. **Aplikasi belum ditandatangani secara digital** (instalasi per-user tanpa admin; SmartScreen dapat
    memberi peringatan saat menjalankan paket rilis).
 9. **Publikasi**: repositori publik MIT di <https://github.com/maulanaihsan521/Aurora-Audio>; paket
-   rilis dibagikan lewat GitHub Releases. Instalasi di mesin bersih tanpa .NET belum diuji manual.
+   rilis dibagikan lewat GitHub Releases. Installer standalone sudah diuji di folder terisolasi
+   (tanpa payload/.NET), tetapi instalasi manual di mesin bersih fisik belum diuji.
 
 ## 6. Kesimpulan Audit
 

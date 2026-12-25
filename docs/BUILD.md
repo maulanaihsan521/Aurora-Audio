@@ -130,11 +130,21 @@ Langkah skrip:
 
 1. `dotnet publish` aplikasi **self-contained** `win-x64` → `artifacts\release\payload\`.
 2. Menyalin `docs\*.md`, `README.md`, `ENVIRONMENT_REPORT.md`, `PROJECT_PLAN.md`, dan `LICENSE` ke payload.
-3. `dotnet publish` installer `AuroraAudio.Setup` sebagai **single-file self-contained terkompresi** → `artifacts\release\AuroraAudio.Setup.exe`.
-4. Verifikasi file wajib: `payload\AuroraAudio.exe`, `payload\AuroraAudio.dll`, `payload\native\win-x64\AuroraAudioNative.dll`, `payload\native\win-x64\AuroraAudioAPO.dll`.
-5. Menulis `artifacts\release\SHA256SUMS.txt` dan membuat arsip ZIP:
-   - `artifacts\AuroraAudio-1.0.0-win-x64-setup.zip` (isi `artifacts\release`: installer + payload + checksum)
+3. Membuat arsip payload tertanam `artifacts\build\AuroraAudio.Payload.zip` (63,7 MB).
+4. `dotnet publish` installer `AuroraAudio.Setup` sebagai **single-file self-contained terkompresi**
+   dengan `-p:AuroraPayloadZip=<arsip>` → arsip payload ditanam sebagai `EmbeddedResource`
+   (`AuroraAudio.Payload.zip`) di `artifacts\release\AuroraAudio.Setup.exe`.
+5. Verifikasi file wajib (`payload\AuroraAudio.exe`, `payload\AuroraAudio.dll`,
+   `payload\native\win-x64\AuroraAudioNative.dll`, `payload\native\win-x64\AuroraAudioAPO.dll`),
+   pastikan installer standalone > 50 MB, lalu salin ke
+   **`artifacts\AuroraAudio-1.0.0-win-x64-Setup.exe`** (97,2 MB, aset publikasi utama).
+6. Menulis `artifacts\release\SHA256SUMS.txt` dan membuat arsip ZIP:
+   - `artifacts\AuroraAudio-1.0.0-win-x64-setup.zip` (isi `artifacts\release`: installer standalone + payload + checksum)
    - `artifacts\AuroraAudio-1.0.0-win-x64-portable.zip` (isi `payload` saja)
+
+> Installer standalone membawa runtime .NET 8 + seluruh payload di dalam satu EXE, mengekstrak payload
+> ke `%TEMP%\AuroraAudioSetup\payload-<guid>` saat dijalankan lalu menghapusnya setelah selesai.
+> Payload eksternal `.\payload` di samping installer atau `--source <folder>` tetap didukung.
 
 > Folder `artifacts\release` dihapus dan dibuat ulang setiap kali `package.ps1` dijalankan.
 
@@ -145,16 +155,26 @@ Langkah skrip:
 artifacts\release\AuroraAudio.Setup.exe --silent --sandbox --dir artifacts\qa\install-test
 artifacts\release\AuroraAudio.Setup.exe --uninstall --silent --sandbox --dir artifacts\qa\install-test
 
-# Instalasi per-user sesungguhnya (default %LOCALAPPDATA%\Programs\AuroraAudio)
-artifacts\release\AuroraAudio.Setup.exe
-artifacts\release\AuroraAudio.Setup.exe --silent
+# Uji installer standalone dari folder terisolasi (hanya 1 file, tanpa payload/.NET)
+New-Item -ItemType Directory -Force artifacts\qa\isolated | Out-Null
+Copy-Item artifacts\AuroraAudio-1.0.0-win-x64-Setup.exe artifacts\qa\isolated\
+artifacts\qa\isolated\AuroraAudio-1.0.0-win-x64-Setup.exe --help
+artifacts\qa\isolated\AuroraAudio-1.0.0-win-x64-Setup.exe --silent --sandbox --dir artifacts\qa\install-test
+artifacts\qa\isolated\AuroraAudio-1.0.0-win-x64-Setup.exe --uninstall --silent --sandbox --dir artifacts\qa\install-test
 
-# Uninstall
-artifacts\release\AuroraAudio.Setup.exe --uninstall
-# Hapus juga database/pengaturan pengguna:
-artifacts\release\AuroraAudio.Setup.exe --uninstall --remove-data
+# Instalasi per-user sesungguhnya (default %LOCALAPPDATA%\Programs\AuroraAudio)
+artifacts\AuroraAudio-1.0.0-win-x64-Setup.exe            # klik dua kali: konfirmasi sekali
+artifacts\AuroraAudio-1.0.0-win-x64-Setup.exe --silent   # otomatis penuh tanpa pertanyaan
+
+# Uninstall (dari Start Menu atau folder instalasi)
+"%LOCALAPPDATA%\Programs\AuroraAudio\AuroraAudio.Setup.exe" --uninstall
+"%LOCALAPPDATA%\Programs\AuroraAudio\AuroraAudio.Setup.exe" --uninstall --remove-data
 ```
 
+- **Installer standalone tidak memerlukan folder `payload`**; jika `payload` eksternal ada di samping
+  EXE atau `--source <folder>` diberikan, sumber eksternal itu yang dipakai.
+- Mode interaktif (klik dua kali) menanyakan konfirmasi sekali lalu menahan jendela dengan
+  "Tekan Enter untuk menutup"; `--silent` tidak pernah menunggu input.
 - Mode interaktif menampilkan rencana dan meminta konfirmasi.
 - `--with-apo` / `--confirm-apo` (butuh Administrator) adalah satu-satunya jalur pendaftaran APO dan
   tetap meminta konfirmasi eksplisit; lihat `docs\APO_SETUP.md`.
@@ -166,8 +186,9 @@ artifacts\release\AuroraAudio.Setup.exe --uninstall --remove-data
 - `.gitignore` mengabaikan `.tools/`, `bin/`, `obj/`, `artifacts/build`, `artifacts/native`,
   `artifacts/release`, `artifacts/qa`, dan `artifacts/*.zip`; yang di-commit hanya source, aset,
   dokumen, screenshot (`artifacts/screenshots`), serta `LICENSE`.
-- Paket rilis (installer ZIP, portable ZIP, `SHA256SUMS.txt`, dan `AuroraAudio.Setup.exe`) diunggah
-  sebagai aset **GitHub Releases** tag `v1.0.0`, bukan ke dalam riwayat Git.
+- Paket rilis (installer standalone `AuroraAudio-1.0.0-win-x64-Setup.exe`, `-setup.zip`,
+  `-portable.zip`, `SHA256SUMS.txt`) diunggah sebagai aset **GitHub Releases** tag `v1.0.0`,
+  bukan ke dalam riwayat Git.
 - Setelah `scripts\package.ps1` selesai dan sandbox lulus:
 
 ```powershell

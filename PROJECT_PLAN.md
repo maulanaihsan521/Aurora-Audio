@@ -37,6 +37,7 @@ Aplikasi audio Windows 10/11 x64 bergaya **AURORA AUDIO PROFESSIONAL** dengan:
 | 12 | Installer, dokumentasi, paket rilis | **Selesai (paket lokal, belum diuji di mesin bersih)** | `artifacts\release`, zip setup & portable, dokumen |
 | 13 | Review stabilitas, performa & tipografi (iterasi 24 Des 2026) | **Selesai** | Dashboard 57,9% → 24,8–33,5% one-core; skala font bulat; 89 uji .NET |
 | 14 | Review responsivitas, lisensi & publikasi (iterasi 24–25 Des 2026) | **Selesai** | Jendela muat work area 125%; halaman dapat digulir; layout 1150–1672 px terverifikasi; 96 uji .NET; MIT License; rilis GitHub + paket ZIP |
+| 15 | Installer single-file dengan payload tertanam (25 Des 2026) | **Selesai** | `AuroraAudio-1.0.0-win-x64-Setup.exe` 97,2 MB (payload + runtime tertanam); terverifikasi dari folder terisolasi: instal → live → uninstall |
 
 ## 4. Peta Deliverable
 
@@ -55,7 +56,7 @@ Aplikasi audio Windows 10/11 x64 bergaya **AURORA AUDIO PROFESSIONAL** dengan:
 | Native DLL | `artifacts\native\win-x64\` |
 | Skema SQL referensi | `database\schema.sql` |
 | Screenshot | `artifacts\screenshots\` |
-| Paket rilis | `artifacts\release\`, `artifacts\AuroraAudio-1.0.0-win-x64-*.zip`, GitHub Releases |
+| Paket rilis | `artifacts\release\`, `artifacts\AuroraAudio-1.0.0-win-x64-Setup.exe`, `artifacts\AuroraAudio-1.0.0-win-x64-*.zip`, GitHub Releases |
 | Lisensi | `LICENSE` (MIT) |
 | Repositori publik | <https://github.com/maulanaihsan521/Aurora-Audio> |
 | Dokumentasi | `README.md`, `docs\*.md`, laporan ini |
@@ -72,11 +73,11 @@ Aplikasi audio Windows 10/11 x64 bergaya **AURORA AUDIO PROFESSIONAL** dengan:
 | DSP + analyzer pada sinyal live | **Terverifikasi** | Loopback 48 kHz menangkap multi-tone 100 Hz / 1 kHz / 4 kHz / 10 kHz: 4 peak spectrum, Peak −4.6 dBFS, RMS −12.6 dBFS, 0 clip (`artifacts\qa\live-shots`) |
 | Persistensi SQLite 10 tabel + seed 12 preset | **Terverifikasi** | Uji unit + DB runtime |
 | Import/export preset dengan validasi | **Terverifikasi** | `PresetTransferTests` |
-| Installer per-user + uninstaller | **Terverifikasi (sandbox)** | Salin → jalan → hapus berhasil |
+| Installer standalone + uninstaller | **Terverifikasi (sandbox)** | EXE 97,2 MB dengan payload tertanam di folder terisolasi → instal 263 file → aplikasi live → uninstall/self-uninstall bersih |
 | Startup with Windows (opsional) | **Belum diuji end-to-end** | Hanya menulis HKCU Run setelah konfirmasi |
 | APO system-wide aktif di endpoint nyata | **BELUM TERVERIFIKASI** | Butuh admin, registry HKLM, restart audio, endpoint fisik |
 | Latency streaming | **Tidak tersedia di platform** | Shared-mode `GetStreamLatency() = 0` |
-| Instalasi di mesin bersih tanpa .NET | **Belum diuji** | Paket self-contained disiapkan untuk itu |
+| Instalasi di mesin bersih tanpa .NET | **Belum diuji manual** | Installer standalone self-contained (runtime + payload tertanam) terverifikasi di folder terisolasi tanpa payload/.NET pada mesin ini |
 
 ## 6. Rencana Lanjutan (Pasca-1.0.0)
 

@@ -13,7 +13,7 @@ dari hasil pemeriksaan; banyak "masalah" sebenarnya adalah **status jujur** plat
   ```powershell
   .\.tools\dotnet\dotnet.exe src\desktop\AuroraAudio.App\bin\Debug\net8.0-windows\AuroraAudio.dll
   ```
-- Atau gunakan paket rilis **self-contained** (`artifacts\release\payload\AuroraAudio.exe`) yang tidak memerlukan .NET terpasang.
+- Atau gunakan installer standalone **`AuroraAudio-1.0.0-win-x64-Setup.exe`** (atau `artifacts\release\payload\AuroraAudio.exe`) yang self-contained dan tidak memerlukan .NET terpasang.
 
 ### `DllNotFoundException: AuroraAudioNative.dll` / engine tidak tersedia
 - Bangun native lebih dulu: `scripts\build_native.cmd`.
@@ -132,8 +132,10 @@ Periksa berurutan:
 
 | Gejala | Penyebab & solusi |
 |---|---|
-| `[GAGAL] Payload tidak lengkap ...` | Jalankan `AuroraAudio.Setup.exe` dari folder hasil ekstrak yang memiliki subfolder `payload`, atau tunjuk `--source <folder>`. Jangan memindahkan Setup exe sendirian. |
+| `[GAGAL] Payload tidak lengkap ...` | Pada installer standalone resmi, payload tertanam diekstrak otomatis — pesan ini berarti EXE rusak/tidak lengkap; unduh ulang dari GitHub Releases. Jika memakai installer tanpa payload tertanam, sertakan folder `payload` di samping EXE atau tunjuk `--source <folder>`. |
 | `Folder payload dan folder instalasi sama` | Jalankan installer dari folder paket, bukan dari dalam folder tujuan. |
+| Windows SmartScreen memblokir installer | Paket belum ditandatangani digital; pilih *More info → Run anyway* hanya jika diunduh dari repositori resmi, lalu cocokkan SHA-256 dengan `SHA256SUMS.txt`. |
+| Jendela installer langsung tertutup saat diklik dua kali | Versi ini menahan jendela dengan "Tekan Enter untuk menutup" setelah selesai/gagal. Jika dijalankan dari skrip, gunakan `--silent` dan periksa `$LASTEXITCODE`. |
 | `Aurora Audio sedang berjalan` | Tutup aplikasi sebelum memperbarui/menghapus. |
 | `--sandbox membutuhkan --dir` | Mode sandbox wajib menyertakan `--dir <folder>`. |
 | `--confirm-apo hanya berlaku bersama --with-apo` | Perbaiki kombinasi opsi; lihat `--help`. |

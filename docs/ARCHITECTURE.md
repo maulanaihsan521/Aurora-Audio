@@ -48,7 +48,7 @@ dan strategi pengujian. Semua nama file dan angka sesuai implementasi di reposit
 | `AuroraAudio.ViewModels` | `MainViewModel` + 10 ViewModel halaman, `RelayCommand`/`AsyncRelayCommand`, `PageViewModelBase` | Core, Services |
 | `AuroraAudio.Views` | `ShellView`, 10 halaman XAML, kontrol kustom `EqChart`/`CurveChart`/`SpectrumControl`/`WaveBackdrop`/`IconControl`/`MetricStripPanel`, `ThemeManager`, resource tema Terang/Gelap, font Inter tertanam | Core (termasuk `Layout/MetricStripLayout`), ViewModels |
 | `AuroraAudio.App` | Entry point, wiring DI manual, opsi CLI (`--width`/`--height` untuk screenshot), `ScreenshotRunner`, `WpfUserDialogService`, manifest, ikon | Semua proyek desktop |
-| `AuroraAudio.Setup` | Installer/uninstaller per-user berbasis konsol (self-contained single-file) | Core |
+| `AuroraAudio.Setup` | Installer/uninstaller per-user single-file (konsol self-contained; payload tertanam sebagai `EmbeddedResource` `AuroraAudio.Payload.zip`, diekstrak ke folder sementara saat instalasi lalu dihapus) | Core |
 | `AuroraAudio.Tests` | Uji xUnit (`net8.0-windows`) | Core, Infrastructure, Services, ViewModels |
 
 ## 3. Modul Native C++20

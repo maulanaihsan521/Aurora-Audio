@@ -39,6 +39,8 @@ Rilis awal AURORA AUDIO PROFESSIONAL untuk Windows 10/11 x64.
 - **Settings**: tema terang/gelap, mode audio (FFT 1024/2048/4096), UI FPS 15/30, opsi mulai
   bersama Windows (konfirmasi dulu, HKCU Run), buka folder data, reset pengaturan.
 - **Installer/uninstaller per-user** `AuroraAudio.Setup`:
+  - **single-file self-contained dengan payload tertanam** (`AuroraAudio-1.0.0-win-x64-Setup.exe`,
+    97,2 MB) sehingga dapat diunduh dan dijalankan dari folder mana pun tanpa folder `payload`;
   - instalasi tanpa admin ke `%LOCALAPPDATA%\Programs\AuroraAudio`, shortcut Start Menu/Desktop,
     entri Uninstall di HKCU, mode senyap, upgrade di tempat, `--dry-run`, `--sandbox`;
   - uninstaller aman (memeriksa folder instalasi, opsi `--remove-data`, `--remove-apo`);
@@ -133,6 +135,32 @@ Rilis awal AURORA AUDIO PROFESSIONAL untuk Windows 10/11 x64.
   `MetricStripLayoutTests` ditambahkan (xUnit 89 → 96 lulus); build Debug 0 warning/0 error; native
   167 check tetap lulus; 20 screenshot referensi 1672×941 diregenerasi; instalasi sandbox final
   (install → live → uninstall) lulus; paket rilis akhir diperbarui.
+
+### Installer single-file dengan payload tertanam (25 Des 2026)
+
+- **Installer standalone untuk publikasi**: `scripts\package.ps1` membuat arsip payload
+  (`artifacts\build\AuroraAudio.Payload.zip`, 63,7 MB) lalu menanamkannya sebagai `EmbeddedResource`
+  (`AuroraAudio.Payload.zip`) di `AuroraAudio.Setup.exe`. Hasilnya satu file
+  **`artifacts\AuroraAudio-1.0.0-win-x64-Setup.exe` (97,2 MB)** yang dapat diunduh dan dijalankan
+  langsung dari folder mana pun — tanpa mengekstrak ZIP, tanpa folder `payload` di sampingnya, dan
+  tanpa .NET terpasang (runtime + payload self-contained).
+- **Ekstraksi & pembersihan**: installer mendeteksi payload tertanam, mengekstraknya ke
+  `%TEMP%\AuroraAudioSetup\payload-<guid>`, memvalidasi file wajib, menyalin 263 file (246,4 MB
+  termasuk salinan installer untuk uninstaller), lalu menghapus folder sementara di blok `finally`
+  (terverifikasi 0 folder tersisa). Payload eksternal `.\payload` / `--source` tetap didukung.
+- **Mode otomatis & ramah klik dua kali**: `--silent` berjalan otomatis penuh tanpa pertanyaan (APO
+  tetap tidak didaftarkan); klik dua kali menampilkan rencana + konfirmasi sekali, lalu menahan
+  jendela dengan "Tekan Enter untuk menutup" (via `GetConsoleProcessList`; tidak aktif saat
+  `--silent` atau input/output dialihkan).
+- **Uninstall**: `InstallSource` diisi `embedded` untuk payload tertanam; uninstaller tetap berjalan
+  dari salinan `AuroraAudio.Setup.exe` di folder instalasi (termasuk self-uninstall).
+- **Verifikasi**: EXE standalone di folder terisolasi (hanya 1 file) → `--help` (exit 0),
+  `--silent --sandbox` (exit 0, 3,1 dtk), mode interaktif via stdin (exit 0), aplikasi terpasang live
+  (window 1520×848 di (8,8), DPI 120, DB SQLite 4096 B, exit 0), uninstall dari luar & self-uninstall
+  (folder terhapus, 0 proses, 0 folder temp tersisa). Build Debug 0 warning/0 error; xUnit 96 lulus;
+  native 167 check lulus.
+- **Publikasi**: aset utama GitHub Release `v1.0.0` kini `AuroraAudio-1.0.0-win-x64-Setup.exe`
+  (bersama `-setup.zip`, `-portable.zip`, dan `SHA256SUMS.txt`).
 
 ### Diketahui / Belum Terverifikasi
 
