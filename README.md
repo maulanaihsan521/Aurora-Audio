@@ -60,7 +60,7 @@ Unduh dari halaman **[Releases](https://github.com/maulanaihsan521/Aurora-Audio/
 | **`AuroraAudio-1.0.0-win-x64-Setup.exe`** | **Installer single-file (disarankan)** — payload self-contained tertanam, langsung jalankan tanpa ekstrak |
 | `AuroraAudio-1.0.0-win-x64-setup.zip` | Bundel ZIP: installer single-file + folder `payload` + checksum (untuk arsip/offline) |
 | `AuroraAudio-1.0.0-win-x64-portable.zip` | Folder aplikasi self-contained saja (tanpa instalasi) |
-| `SHA256SUMS.txt` | Checksum SHA-256 seluruh berkas rilis |
+| `SHA256SUMS.txt` | Checksum SHA-256 seluruh berkas payload + `AuroraAudio.Setup.exe` di dalam bundel |
 
 1. Unduh **`AuroraAudio-1.0.0-win-x64-Setup.exe`** (cukup satu file, tanpa mengekstrak apa pun).
 2. Klik dua kali file tersebut → tekan Enter untuk konfirmasi → aplikasi terpasang otomatis di
@@ -89,11 +89,8 @@ dotnet build AuroraAudio.sln -c Debug -v q -nologo
 dotnet src\desktop\AuroraAudio.App\bin\Debug\net8.0-windows\AuroraAudio.dll
 ```
 
-> Di repo pengembangan ini, SDK .NET 8 tersedia lokal di `.tools\dotnet\dotnet.exe` (tidak di-commit;
-> folder `.tools/` diabaikan Git). Ganti `dotnet` dengan path tersebut bila tidak ada SDK global.
-
-> Build native: jalankan `scripts\build_native.cmd` (CMake + Ninja + MSVC Build Tools).
-> Detail lengkap ada di [`docs/BUILD.md`](docs/BUILD.md).
+> Butuh **.NET SDK 8**, **MSVC Build Tools** (C++20), **CMake**, dan **Ninja**. Detail lengkap build,
+> pengujian, screenshot, dan packaging ada di [`docs/BUILD.md`](docs/BUILD.md).
 
 ## 🧰 Opsi Baris Perintah
 
@@ -113,7 +110,7 @@ dotnet src\desktop\AuroraAudio.App\bin\Debug\net8.0-windows\AuroraAudio.dll
 | Native `dsp_tests.exe` | **95 checks, 0 failures** | `artifacts\build\native\tests\` |
 | Native `device_tests.exe` | **31 checks, 0 failures** | idem (butuh `AuroraAudioNative.dll` di direktori kerja) |
 | Native `apo_tests.exe` | **41 checks, 0 failures** | idem (butuh `AuroraAudioAPO.dll`, tanpa registry) |
-| Uji sinyal live | **Terverifikasi** | Multi-tone 100 Hz/1 kHz/4 kHz/10 kHz via loopback → `artifacts\qa\live-shots\dashboard-light.png` |
+| Uji sinyal live | **Terverifikasi** | Multi-tone 100 Hz/1 kHz/4 kHz/10 kHz via loopback (QA lokal) |
 | Performa (payload Release, 8 dtk) | **Terukur** | Dashboard 24,8–33,5% one-core (sebelum optimasi 57,9–58,2%); halaman statis 10–17% one-core |
 | Installer single-file | **Terverifikasi (sandbox)** | EXE 97,2 MB di folder terisolasi (tanpa `payload`/`.NET`) → ekstrak tertanam → instal 263 file → aplikasi live (window 1520×848, DB, exit 0) → uninstall/self-uninstall bersih |
 
@@ -148,6 +145,7 @@ LICENSE      lisensi MIT
 - [`docs/APO_SETUP.md`](docs/APO_SETUP.md) — status APO, prosedur pendaftaran opsional, rollback
 - [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) — masalah umum dan solusinya
 - [`docs/CHANGELOG.md`](docs/CHANGELOG.md) — riwayat versi 1.0.0
+- [`SECURITY.md`](SECURITY.md) — kebijakan keamanan & cara melaporkan kerentanan
 
 ## ⚠️ Keterbatasan yang Diketahui
 
@@ -155,7 +153,7 @@ LICENSE      lisensi MIT
 2. Aktivasi APO system-wide **belum diuji pada endpoint nyata**; jangan mengandalkan APO sebagai fitur siap-pakai.
 3. Latency streaming tidak tersedia pada mode shared WASAPI.
 4. Aplikasi belum ditandatangani secara digital (SmartScreen dapat menampilkan peringatan saat menjalankan paket rilis).
-5. Instalasi di mesin bersih tanpa .NET belum diuji; paket sudah self-contained (`win-x64`).
+5. Instalasi di mesin bersih fisik belum diuji manual; installer standalone self-contained sudah diuji di folder terisolasi (tanpa `payload`, tanpa .NET) dan paket sudah self-contained (`win-x64`).
 
 ## 📄 Lisensi & Kredit
 
@@ -164,9 +162,3 @@ didistribusikan dengan tetap menyertakan hak cipta & izin. Kode sumber:
 <https://github.com/maulanaihsan521/Aurora-Audio>.
 
 Font **Inter** oleh Rasmus Andersson (SIL Open Font License, lihat `assets/fonts/Inter-LICENSE.txt`).
-
----
-
-> **Lokasi repo:** pekerjaan ini berlokasi di `C:\Users\lenovo\Projects\AuroraAudio` karena folder asli
-> `C:\Users\lenovo\Music\APLIKASI AURORA AUDIO` diblokir Windows Defender Controlled Folder Access
-> untuk penulisan. Folder asli tidak diubah.

@@ -47,12 +47,15 @@ Rilis awal AURORA AUDIO PROFESSIONAL untuk Windows 10/11 x64.
   - pendaftaran APO hanya lewat `--with-apo` + konfirmasi eksplisit, dengan backup JSON dan rollback.
 - **CLI aplikasi**: `--minimized`, `--page`, `--db`, `--screenshot <dir>` + `--pages` + `--theme` +
   `--width`/`--height` (ukuran off-screen kustom).
-- **Dokumentasi**: `README.md`, `ENVIRONMENT_REPORT.md`, `PROJECT_PLAN.md`, `docs/ARCHITECTURE.md`,
-  `docs/BUILD.md`, `docs/APO_SETUP.md`, `docs/TROUBLESHOOTING.md`, `docs/CHANGELOG.md`,
-  `database/schema.sql`.
+- **Dokumentasi**: `README.md`, `ENVIRONMENT_REPORT.md`, `PROJECT_PLAN.md`, `SECURITY.md`,
+  `docs/ARCHITECTURE.md`, `docs/BUILD.md`, `docs/APO_SETUP.md`, `docs/TROUBLESHOOTING.md`,
+  `docs/CHANGELOG.md`, `database/schema.sql`.
 - **QA otomatis**: 96 uji xUnit, 167 check native (95 DSP + 31 device live + 41 APO), 20 screenshot.
 - **Lisensi & repositori publik**: MIT License (`LICENSE`), sumber di
-  <https://github.com/maulanaihsan521/Aurora-Audio>, paket rilis di GitHub Releases.
+  <https://github.com/maulanaihsan521/Aurora-Audio>, paket rilis di GitHub Releases; `SECURITY.md`
+  (pelaporan kerentanan lewat GitHub Security Advisories); deskripsi & topik repositori terisi;
+  tag `v1.0.0` selaras dengan sumber installer single-file; README dirapikan untuk pembaca publik
+  (catatan checksum, tautan keamanan, tanpa rujukan artefak QA lokal).
 - **Bukti uji sinyal live**: multi-tone 100 Hz / 1 kHz / 4 kHz / 10 kHz diputar ke endpoint default;
   loopback → DSP → analyzer mendeteksi 4 peak sesuai frekuensi, `Peak -4.6 dBFS`,
   `RMS -12.6 dBFS`, 0 clipped, shared parameter block `Normal` (`artifacts\qa\live-shots`).
