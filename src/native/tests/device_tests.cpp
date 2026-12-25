@@ -4,8 +4,10 @@
  * real WASAPI loopback capture session.
  *
  * These tests read the actual audio system.  They never change system settings.
- * Results depend on the endpoint attached to the machine; "no devices" is a
- * legitimate environment outcome and is reported explicitly.
+ * Results depend on the endpoint attached to the machine: on a headless/CI
+ * machine without a default render endpoint, live loopback/playback checks are
+ * reported as [skip] and do not fail the suite (they still run and must pass on
+ * any machine with an audio output).
  */
 #include "../common/aurora_api.h"
 
@@ -25,6 +27,7 @@ namespace {
 
 int g_failures = 0;
 int g_checks = 0;
+int g_skipped = 0;
 
 void Check(bool condition, const std::string& name) {
     ++g_checks;
@@ -34,6 +37,11 @@ void Check(bool condition, const std::string& name) {
     } else {
         std::printf("  [ ok ] %s\n", name.c_str());
     }
+}
+
+void Skip(const std::string& name) {
+    ++g_skipped;
+    std::printf("  [skip] %s\n", name.c_str());
 }
 
 size_t CountOccurrences(const std::string& haystack, const std::string& needle) {
@@ -85,6 +93,7 @@ int main(int argc, char** argv) {
     }
 
     /* Live device enumeration */
+    bool hasRenderEndpoint = false;
     auto devicesCreate = reinterpret_cast<void*(AURORA_CALL*)()>(GetProcAddress(module, "aurora_devices_create"));
     auto devicesDestroy = reinterpret_cast<void(AURORA_CALL*)(void*)>(GetProcAddress(module, "aurora_devices_destroy"));
     auto devicesGetJson = reinterpret_cast<int32_t(AURORA_CALL*)(void*, char*, int32_t)>(
@@ -99,12 +108,19 @@ int main(int argc, char** argv) {
             devicesGetJson(devices, buffer.data(), required);
             const std::string json(buffer.data());
             Check(json.find("\"supported\":true") != std::string::npos, "IMMDeviceEnumerator supported = true");
-            Check(json.find("\"defaultOutputId\":\"") != std::string::npos, "default output reported");
+            const bool hasDefaultOutputKey = json.find("\"defaultOutputId\":\"") != std::string::npos;
+            hasRenderEndpoint = hasDefaultOutputKey && json.find("\"defaultOutputId\":\"\"") == std::string::npos;
+            Check(hasDefaultOutputKey, "default output reported");
             const size_t deviceCount = CountOccurrences(json, "\"deviceDesc\":\"");
             std::printf("  info: %zu audio endpoints enumerated\n", deviceCount);
             const bool hasActive = json.find("\"active\":true") != std::string::npos;
-            std::printf("  info: active endpoint present = %s\n", hasActive ? "yes" : "no");
-            Check(json.find("\"sampleRate\":") != std::string::npos, "endpoint format fields serialized");
+            std::printf("  info: active endpoint present = %s; default render endpoint = %s\n",
+                        hasActive ? "yes" : "no", hasRenderEndpoint ? "yes" : "no");
+            if (hasRenderEndpoint) {
+                Check(json.find("\"sampleRate\":") != std::string::npos, "endpoint format fields serialized");
+            } else {
+                Skip("endpoint format fields serialized (tidak ada endpoint render default)");
+            }
             devicesDestroy(devices);
         }
     } else {
@@ -124,7 +140,12 @@ int main(int argc, char** argv) {
     auto engineSetFft = reinterpret_cast<int32_t(AURORA_CALL*)(void*, int32_t)>(
         GetProcAddress(module, "aurora_engine_set_fft_size"));
 
-    if (engineCreate && engineDestroy && engineStart && engineStop && engineGetInfo) {
+    const bool engineExports = engineCreate && engineDestroy && engineStart && engineStop && engineGetInfo;
+    if (!engineExports) {
+        Check(false, "engine exports present");
+    } else if (!hasRenderEndpoint) {
+        Skip("live loopback engine checks (tidak ada endpoint render default)");
+    } else {
         void* engine = engineCreate();
         Check(engine != nullptr, "aurora_engine_create");
         if (engine) {
@@ -174,8 +195,6 @@ int main(int argc, char** argv) {
             (void)started;
             engineDestroy(engine);
         }
-    } else {
-        Check(false, "engine exports present");
     }
 
     /*
@@ -188,8 +207,13 @@ int main(int argc, char** argv) {
         GetProcAddress(module, "aurora_engine_set_params"));
     auto engineGetMetrics = reinterpret_cast<int32_t(AURORA_CALL*)(void*, AuroraDspMetrics*)>(
         GetProcAddress(module, "aurora_engine_get_metrics"));
-    if (engineCreate && engineDestroy && engineStart && engineStop && engineGetInfo && engineGetAnalysis &&
-        engineSetParams && engineGetMetrics && defaultParams) {
+    const bool pendingExports = engineCreate && engineDestroy && engineStart && engineStop && engineGetInfo &&
+                                engineGetAnalysis && engineSetParams && engineGetMetrics && defaultParams;
+    if (!pendingExports) {
+        Check(false, "pending-params exports present");
+    } else if (!hasRenderEndpoint) {
+        Skip("pending-params live check (tidak ada endpoint render default)");
+    } else {
         wchar_t tempDir[MAX_PATH]{};
         wchar_t wavPath[MAX_PATH]{};
         bool haveWav = false;
@@ -244,7 +268,18 @@ int main(int argc, char** argv) {
                     double inRms = -120.0, outRms = -120.0;
                     uint64_t framesSeen = 0;
                     bool live = false;
-                    for (int i = 0; i < 45; ++i) {
+                    /*
+                     * Tunggu ~900 ms agar buffer loopback dan window analyzer terisi penuh.
+                     * Membaca segera setelah onset (sebagian window masih senyap) membuat
+                     * RMS input underestimated dan selisih gain terlihat lebih besar dari +12 dB.
+                     */
+                    for (int i = 0; i < 18; ++i) {
+                        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+                        AuroraEngineInfo info{};
+                        engineGetInfo(engine, &info);
+                        if (info.lastError != 0) break;
+                    }
+                    for (int i = 0; i < 20; ++i) {
                         std::this_thread::sleep_for(std::chrono::milliseconds(100));
                         AuroraEngineInfo info{};
                         AuroraAnalysis a{};
@@ -279,11 +314,9 @@ int main(int argc, char** argv) {
         } else {
             std::printf("  [skip] pending-params live check: could not write test WAV\n");
         }
-    } else {
-        Check(false, "pending-params exports present");
     }
 
     FreeLibrary(module);
-    std::printf("\n%d checks, %d failures\n", g_checks, g_failures);
+    std::printf("\n%d checks, %d failures, %d skipped\n", g_checks, g_failures, g_skipped);
     return g_failures == 0 ? 0 : 1;
 }
