@@ -25,19 +25,20 @@ Aplikasi audio Windows 10/11 x64 bergaya **AURORA AUDIO PROFESSIONAL** dengan:
 | 0 | Audit lingkungan | **Selesai** | `ENVIRONMENT_REPORT.md` |
 | 1 | Rencana proyek | **Selesai** | Dokumen ini |
 | 2 | Pembuatan solusi (8 proyek) | **Selesai** | `AuroraAudio.sln`, build 0 warning/0 error |
-| 3 | Core + native C++20 (DSP, analyzer, device, engine, APO) | **Selesai (kode & uji unit)** | `src\native`, 167 check native lulus (95 DSP + 31 device + 41 APO) |
+| 3 | Core + native C++20 (DSP, analyzer, device, engine, APO) | **Selesai (kode & uji unit)** | `src\native`, **173** check native lulus (95 DSP + 31 device + 47 APO) |
 | 4 | UI WPF sesuai desain referensi | **Selesai** | 10 halaman, 2 tema, 20 screenshot |
 | 5 | Device detection (Core Audio COM + notifikasi) | **Selesai** | 17 output + 6 input terdeteksi live |
 | 6 | DSP (grafik 10/15/31, parametrik 16 filter, efek, headphone, driver) | **Selesai** | `dsp_tests` 95 checks, 96 uji .NET |
 | 7 | Engine loopback WASAPI + analyzer real-time | **Selesai** | Live 48 kHz / 2 ch / 32-bit float / FFT 4096; multi-tone uji 100 Hz / 1 kHz / 4 kHz / 10 kHz terdeteksi sebagai 4 peak spectrum (`Peak -4.6 dBFS`, `RMS -12.6 dBFS`, 0 clipped) |
-| 8 | APO endpoint EFX (opsional) | **Kontrak selesai; aktivasi BELUM TERVERIFIKASI** | `AuroraAudioAPO.dll`, `apo_tests` 41 checks; tidak didaftarkan ke registry |
+| 8 | APO endpoint EFX (opsional) | **Kontrak selesai; aktivasi BELUM TERVERIFIKASI** | `AuroraAudioAPO.dll`, `apo_tests` 47 check (41 kontrak + 6 seqlock shared-parameter); tidak didaftarkan ke registry |
 | 9 | Integrasi UI ↔ native ↔ SQLite | **Selesai** | Dashboard/Devices/Diagnostics/Presets memakai data nyata |
 | 10 | Fitur lanjutan (import/export, diagnostik, startup, tema) | **Selesai** | `PresetTransfer`, `DiagnosticService`, `StartupRegistrationService` |
-| 11 | QA otomatis + screenshot | **Selesai** | 96 uji .NET, 167 check native, 20 PNG |
+| 11 | QA otomatis + screenshot | **Selesai** | 96 uji .NET, 173 check native, 20 PNG, CI GitHub Actions hijau |
 | 12 | Installer, dokumentasi, paket rilis | **Selesai (paket lokal, belum diuji di mesin bersih)** | `artifacts\release`, zip setup & portable, dokumen |
 | 13 | Review stabilitas, performa & tipografi (iterasi 24 Des 2026) | **Selesai** | Dashboard 57,9% → 24,8–33,5% one-core; skala font bulat; 89 uji .NET |
 | 14 | Review responsivitas, lisensi & publikasi (iterasi 24–25 Des 2026) | **Selesai** | Jendela muat work area 125%; halaman dapat digulir; layout 1150–1672 px terverifikasi; 96 uji .NET; MIT License; rilis GitHub + paket ZIP |
-| 15 | Installer single-file dengan payload tertanam (25 Des 2026) | **Selesai** | `AuroraAudio-1.0.0-win-x64-Setup.exe` 97,2 MB (payload + runtime tertanam); terverifikasi dari folder terisolasi: instal → live → uninstall |
+| 15 | Installer single-file dengan payload tertanam (25 Des 2026) | **Selesai** | `AuroraAudio-1.0.0-win-x64-Setup.exe` ± 97 MB (payload + runtime tertanam); terverifikasi dari folder terisolasi: instal → live → uninstall |
+| 16 | CI, build native portabel, signing hook opsional, E2E startup (25 Des 2026) | **Selesai** | `.github/workflows/ci.yml` hijau (run `51765035030`); `scripts\build_native.ps1` + `test_native.ps1`; hook Authenticode diuji dengan self-signed; E2E HKCU Run "Mulai otomatis" dari UI terpasang |
 
 ## 4. Peta Deliverable
 
@@ -73,8 +74,10 @@ Aplikasi audio Windows 10/11 x64 bergaya **AURORA AUDIO PROFESSIONAL** dengan:
 | DSP + analyzer pada sinyal live | **Terverifikasi** | Loopback 48 kHz menangkap multi-tone 100 Hz / 1 kHz / 4 kHz / 10 kHz: 4 peak spectrum, Peak −4.6 dBFS, RMS −12.6 dBFS, 0 clip (`artifacts\qa\live-shots`) |
 | Persistensi SQLite 10 tabel + seed 12 preset | **Terverifikasi** | Uji unit + DB runtime |
 | Import/export preset dengan validasi | **Terverifikasi** | `PresetTransferTests` |
-| Installer standalone + uninstaller | **Terverifikasi (sandbox)** | EXE 97,2 MB dengan payload tertanam di folder terisolasi → instal 263 file → aplikasi live → uninstall/self-uninstall bersih |
-| Startup with Windows (opsional) | **Belum diuji end-to-end** | Hanya menulis HKCU Run setelah konfirmasi |
+| Installer standalone + uninstaller | **Terverifikasi (sandbox)** | EXE ± 97 MB dengan payload tertanam di folder terisolasi → instal 263 file → aplikasi live → uninstall/self-uninstall bersih; build final diverifikasi ulang |
+| CI GitHub Actions (build + tes + smoke packaging) | **Terverifikasi** | `windows-latest`, run `51765035030` commit `727e257` (25 Des 2026) sukses: native build, 3 suite native, 96 xUnit, publish self-contained + installer |
+| Startup with Windows (opsional) | **Terverifikasi (E2E, 25 Des 2026)** | Toggle Settings → konfirmasi "Lanjutkan" → HKCU Run `AuroraAudioProfessional` = `"…\AuroraAudio.exe" --minimized` + SQLite `start_with_windows=true`; perintah Run dijalankan → jendela minimized; toggle off → Run dihapus + DB false |
+| Hook signing Authenticode | **Terverifikasi (self-signed)** | `package.ps1 -SignPfx`/env: kedua EXE ditandatangani `signtool`, sandbox install 264 file + uninstall bersih; sertifikat uji dihapus; rilis publik tetap unsigned |
 | APO system-wide aktif di endpoint nyata | **BELUM TERVERIFIKASI** | Butuh admin, registry HKLM, restart audio, endpoint fisik |
 | Latency streaming | **Tidak tersedia di platform** | Shared-mode `GetStreamLatency() = 0` |
 | Instalasi di mesin bersih tanpa .NET | **Belum diuji manual** | Installer standalone self-contained (runtime + payload tertanam) terverifikasi di folder terisolasi tanpa payload/.NET pada mesin ini |
@@ -84,5 +87,5 @@ Aplikasi audio Windows 10/11 x64 bergaya **AURORA AUDIO PROFESSIONAL** dengan:
 1. Uji APO pada endpoint nyata di mesin uji terpisah: backup registry, daftarkan, restart audio, ukur output, rollback — hanya dengan persetujuan admin.
 2. Validasi loudness berbasis LUFS (ITU-R BS.1770) untuk mode Loudness.
 3. Uji hot-plug multi-device dan multi-bahasa UI.
-4. Code signing & installer MSI/MSIX bila diperlukan.
+4. Code signing dengan sertifikat tepercaya (hook Authenticode di `scripts\package.ps1` sudah tersedia & teruji dengan self-signed) serta installer MSI/MSIX bila diperlukan.
 5. Telemetri lokal opsional (opt-in) untuk statistik underrun.

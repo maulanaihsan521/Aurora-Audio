@@ -248,6 +248,6 @@ berasal dari koefisien filter yang sama dengan audio.
 | `MetricStripLayoutTests` | 7 uji tata letak: strip kosong, semua muat satu baris + spasi, batas tepat dengan toleransi 0,01 px, pembungkusan berurutan tanpa kehilangan item, item lebih lebar dari baris mendapat baris sendiri, lebar tak terhingga, spasi negatif dianggap nol |
 | Native `dsp_tests` | 95 check: biquad, EQ grafis, parametrik, headphone, efek, limiter, NaN, FFT 8192, response |
 | Native `device_tests` | 31 check live: bridge, enumerasi endpoint, event, start/stop engine, pending-params DSP (+12 dB @ 1 kHz, gain terukur +12,1…+14,0 dB) |
-| Native `apo_tests` | 41 check kontrak COM/APO tanpa registry: registrasi, format, pass-through unity 96 kHz, shared block, `DllCanUnloadNow` |
+| Native `apo_tests` | 47 check kontrak COM/APO tanpa registry: registrasi, format, pass-through unity 96 kHz, shared block, `DllCanUnloadNow`, plus 6 check seqlock shared-parameter pada mapping unik tes (`AURORA_SHARED_PARAMS_NAME`) |
 | QA visual | 20 screenshot (terang/gelap, 1672×941) direview; render tambahan 1520×848, 1366×728, 1150×700 (terang & gelap) untuk tata letak responsif; jendela nyata 125% = 1520×848 di (8,8)–(1528,856) |
 | QA sinyal live | Multi-tone 100 Hz/1 kHz/4 kHz/10 kHz via endpoint default → loopback → DSP → analyzer: 4 peak sesuai frekuensi, Peak −4.6 dBFS, RMS −12.6 dBFS, 0 clipped, shared parameter block Normal (`artifacts\qa\live-shots`) |

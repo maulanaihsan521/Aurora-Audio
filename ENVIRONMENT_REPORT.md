@@ -1,6 +1,6 @@
 # ENVIRONMENT REPORT — AURORA AUDIO PROFESSIONAL v1.0.0
 
-Tanggal audit: **24 Desember 2026** (diperbarui **25 Desember 2026** setelah review responsivitas & installer single-file)
+Tanggal audit: **24 Desember 2026** (diperbarui **25 Desember 2026** setelah review responsivitas, installer single-file, CI, build portabel, signing opsional & E2E startup)
 Lokasi kerja aktif: `C:\Users\lenovo\Projects\AuroraAudio`
 Lokasi asli (tidak dapat ditulis): `C:\Users\lenovo\Music\APLIKASI AURORA AUDIO`
 
@@ -59,16 +59,19 @@ Lokasi asli (tidak dapat ditulis): `C:\Users\lenovo\Music\APLIKASI AURORA AUDIO`
 | Pemeriksaan | Hasil |
 |---|---|
 | Build solusi (`Debug`, 8 proyek) | **Sukses — 0 warning, 0 error** |
-| Native build (`scripts\build_native.cmd`, C++20) | **Sukses** → `artifacts\native\win-x64\AuroraAudioNative.dll` (91.136 byte) dan `AuroraAudioAPO.dll` (40.960 byte) |
+| Native build (`scripts\build_native.cmd` → `build_native.ps1` portabel, C++20) | **Sukses** → `artifacts\native\win-x64\AuroraAudioNative.dll` (91.136 byte) dan `AuroraAudioAPO.dll` (40.960 byte); terverifikasi lokal (Build Tools 2022) dan CI (VS 2026 Enterprise) |
 | Unit test .NET (xUnit) | **96 lulus, 0 gagal** (termasuk 7 uji tata letak `MetricStripLayout`, 6 uji runtime ViewModel/layanan, dan 1 uji reset DSP) |
 | Native `dsp_tests.exe` | **95 checks, 0 failures** |
-| Native `device_tests.exe` (live COM/Core Audio + pending-params DSP) | **31 checks, 0 failures** (gain EQ +12 dB terukur +12,1…+14,0 dB) |
-| Native `apo_tests.exe` (kontrak APO, tanpa registry) | **41 checks, 0 failures** |
+| Native `device_tests.exe` (live COM/Core Audio + pending-params DSP) | **31 checks, 0 failures, 0 skipped** di mesin ini (gain EQ +12 dB terukur stabil +12,15…+12,16 dB); di runner CI headless cek live dilaporkan `[skip]` tanpa gagal |
+| Native `apo_tests.exe` (kontrak APO + seqlock shared-parameter, tanpa registry) | **47 checks, 0 failures** (41 kontrak COM/APO + 6 check shared-parameter pada mapping unik tes `AURORA_SHARED_PARAMS_NAME`) |
+| CI GitHub Actions (`.github/workflows/ci.yml`) | **Success** — run `51765035030` commit `727e257` (25 Des 2026) di `windows-latest`: build native 21 target, 3 suite native, build Release 0 warning/0 error, 96 xUnit, smoke packaging self-contained + installer single-file |
 | Engine loopback live | Berjalan: 48 kHz, 2 ch, 32-bit float, FFT 4096 |
 | Uji sinyal live (multi-tone 100 Hz / 1 kHz / 4 kHz / 10 kHz) | **Terverifikasi** — loopback → DSP → analyzer menampilkan 4 peak pada frekuensi tersebut; `Peak -4.6 dBFS`, `RMS -12.6 dBFS`, `Frames 98.304`, `DSP 101.888`, `Clipped 0 sample`, `Shared Parameter Block Normal` (`artifacts\qa\live-shots`) |
 | Screenshot UI | 20 PNG (10 halaman × tema terang/gelap) di `artifacts\screenshots` |
-| Installer standalone (`AuroraAudio-1.0.0-win-x64-Setup.exe`) | **Terverifikasi** — 97,2 MB (101.961.088 byte), payload tertanam; dijalankan dari folder terisolasi berisi hanya EXE: `--help` exit 0, `--silent --sandbox` exit 0 (3,1 dtk, 263 file / 246,4 MB terpasang), interaktif via stdin exit 0, 0 folder temp tersisa |
+| Installer standalone (`AuroraAudio-1.0.0-win-x64-Setup.exe`) | **Terverifikasi** — ± 97 MB, payload tertanam; dijalankan dari folder terisolasi berisi hanya EXE: `--help` exit 0, `--silent --sandbox` exit 0 (263 file payload / 264 file termasuk installer, 0 folder temp tersisa); paket final dibangun ulang & checksum tercantum di `SHA256SUMS.txt` rilis |
 | Installer sandbox (instal → jalankan aplikasi → uninstall) | **Sukses** — aplikasi terpasang live (window 1520×848 di (8,8), DPI 120, DB SQLite tertulis, exit 0); uninstall dari luar dan self-uninstall menghapus folder, 0 proses tertinggal |
+| Instalasi per-user nyata + E2E startup | **Terverifikasi** — `Setup.exe --silent` exit 0 ke `%LOCALAPPDATA%\Programs\AuroraAudio` (264 file); entri Uninstall HKCU + shortcut Start Menu/Desktop; E2E "Mulai otomatis saat Windows masuk" via UI Automation: toggle ON → konfirmasi "Lanjutkan" → HKCU Run `AuroraAudioProfessional` = `"…\AuroraAudio.exe" --minimized` & SQLite `start_with_windows=true`; perintah Run dijalankan → proses hidup dengan jendela minimized; toggle OFF → Run dihapus & DB `false` |
+| Hook signing Authenticode opsional | **Terverifikasi dengan self-signed** — `package.ps1` + `signtool` menandatangani `AuroraAudio.exe` payload & `AuroraAudio.Setup.exe`; sandbox install 264 file exit 0, `AuroraAudio.exe` terpasang bertanda tangan + hash cocok payload; sandbox uninstall bersih; sertifikat/PFX uji dihapus; rilis publik tetap unsigned |
 | Uji interaktif aplikasi (start → window tampil → tutup) | **Sukses**, exit code `0`, log & DB SQLite tertulis |
 | QA performa (payload Release, 8 detik, UI FPS 30) | **Dashboard 2000–2750 ms CPU / 24,8–33,5% one-core** (sebelum optimasi 4656 ms / 57,9–58,2%); halaman statis Equalizer/Presets 10–17% one-core; working set ±145–152 MB |
 | QA tipografi | Seluruh `FontSize` XAML pada skala bulat 11·12·13·14·15·16·17·20·22·24 (+28/40); 20 PNG terang/gelap direview, stderr kosong |
@@ -94,10 +97,13 @@ Lokasi asli (tidak dapat ditulis): `C:\Users\lenovo\Music\APLIKASI AURORA AUDIO`
 7. **Pengujian hanya pada satu mesin** (Ryzen 3 4300U, Realtek audio, 1 layar). Hot-plug,
    multi-monitor, dan endpoint eksotis belum diuji manual.
 8. **Aplikasi belum ditandatangani secara digital** (instalasi per-user tanpa admin; SmartScreen dapat
-   memberi peringatan saat menjalankan paket rilis).
+   memberi peringatan saat menjalankan paket rilis). Hook Authenticode opsional di `scripts\package.ps1`
+   sudah diuji dengan sertifikat self-signed, tetapi rilis publik belum memakai sertifikat tepercaya.
 9. **Publikasi**: repositori publik MIT di <https://github.com/maulanaihsan521/Aurora-Audio>; paket
    rilis dibagikan lewat GitHub Releases. Installer standalone sudah diuji di folder terisolasi
-   (tanpa payload/.NET), tetapi instalasi manual di mesin bersih fisik belum diuji.
+   (tanpa payload) dan terpasang per-user di mesin ini, tetapi instalasi manual di mesin bersih fisik
+   tanpa .NET belum diuji. Docker daemon tidak berjalan dan tidak ada hak admin di sesi ini, sehingga
+   uji kontainer/mesin bersih dilewati dan pendaftaran APO HKLM tidak dijalankan.
 
 ## 6. Kesimpulan Audit
 

@@ -2,8 +2,9 @@
 
 > ## ⚠️ STATUS SAAT INI: **BELUM TERDAFTAR · BELUM TERVERIFIKASI**
 >
-> - `AuroraAudioAPO.dll` **sudah dibangun** dan lolos **41 check** kontrak COM/APO tanpa registry
->   (`artifacts\build\native\tests\apo_tests.exe`).
+> - `AuroraAudioAPO.dll` **sudah dibangun** dan lolos **47 check** kontrak COM/APO tanpa registry
+>   (`artifacts\build\native\tests\apo_tests.exe`: 41 check kontrak + 6 check jalur shared-parameter
+>   seqlock pada mapping unik tes).
 > - APO **tidak** didaftarkan ke registry pada mesin build ini.
 > - Aktivasi APO di dalam `audiodg.exe` pada endpoint render nyata **belum pernah diuji**.
 > - Diagnostics menampilkan **System-Wide APO: Not Available**. **Shared Parameter Block** dapat
@@ -125,7 +126,7 @@ artifacts\release\AuroraAudio.Setup.exe --uninstall --remove-apo
 | Aspek | Status |
 |---|---|
 | Kode APO & build | Selesai |
-| Uji kontrak COM tanpa registry | Lulus (41 check) |
+| Uji kontrak COM tanpa registry | Lulus (47 check: 41 kontrak + 6 seqlock shared-parameter) |
 | Registrasi HKLM | Tidak dijalankan di lingkungan build |
 | Pemuatan di `audiodg.exe` | Belum diuji |
 | Efek audible system-wide | **Belum terverifikasi** |

@@ -21,6 +21,8 @@ dari hasil pemeriksaan; banyak "masalah" sebenarnya adalah **status jujur** plat
   `<output app>\native\win-x64\`.
 - Untuk `device_tests.exe` / `apo_tests.exe`: jalankan dengan **working directory** `artifacts\native\win-x64`
   (kalau tidak, muncul `GetLastError=126`).
+- Cara termudah menjalankan ketiga suite native: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test_native.ps1`
+  (di mesin/CI tanpa endpoint render default, cek live `device_tests` dilaporkan `[skip]` secara jujur).
 - `dotnet test` menyalin DLL native dari `artifacts\native\win-x64` saat build.
 
 ### Build gagal / NuGet tidak ditemukan

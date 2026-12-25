@@ -165,6 +165,59 @@ Rilis awal AURORA AUDIO PROFESSIONAL untuk Windows 10/11 x64.
 - **Publikasi**: aset utama GitHub Release `v1.0.0` kini `AuroraAudio-1.0.0-win-x64-Setup.exe`
   (bersama `-setup.zip`, `-portable.zip`, dan `SHA256SUMS.txt`).
 
+### Review publikasi lanjutan: CI, build portabel, signing opsional & E2E startup (25 Des 2026)
+
+- **CI GitHub Actions** (`.github/workflows/ci.yml`): workflow `CI` pada `windows-latest` dengan
+  `actions/checkout@v7` dan `actions/setup-dotnet@v6` (`8.0.x`) menjalankan build native
+  (`scripts\build_native.cmd`), tes native (`scripts\test_native.ps1`), build solusi Release,
+  96 uji xUnit (`--no-build`), lalu smoke packaging self-contained + installer single-file
+  (`scripts\package.ps1 -SkipZip`). Pemicu: push ke `main`, tag `v*`, pull request, dan
+  `workflow_dispatch`; konkurensi `cancel-in-progress`. Run `51765035030` pada commit `727e257`
+  (25 Des 2026) **success** untuk seluruh langkah; badge CI ditambahkan ke README. Di runner
+  headless, cek live `device_tests` dilaporkan `[skip]` tanpa menggagalkan suite.
+- **Build native portabel**: `scripts\build_native.ps1` menemukan Visual Studio/Build Tools lewat
+  `vswhere -products * -all -prerelease` (semua edisi, fallback path standar; override
+  `AURORA_VS_DIR`, `AURORA_CMAKE`, `AURORA_NINJA`), menjalankan `vcvars64` + CMake Ninja Release
+  lewat file batch sementara, membangun `AuroraAudioNative.dll`, `AuroraAudioAPO.dll`, dan ketiga
+  executable tes, lalu menyalin DLL ke `artifacts\native\win-x64`. `scripts\build_native.cmd` kini
+  pembungkus tipis. Terverifikasi `-Clean` di mesin ini (Build Tools 2022) dan di runner CI
+  (VS 2026 Enterprise). Skrip baru `scripts\test_native.ps1` menjalankan ketiga suite native
+  dengan working directory benar dan exit 0 hanya bila semuanya lulus.
+- **Tes native diperluas & distabilkan**:
+  - `apo_tests` 41 → **47 check**: nama mapping shared-parameter dapat di-override lewat
+    `AURORA_SHARED_PARAMS_NAME` (dipakai `apo_tests` dengan nama unik `...test-<pid>` agar tidak
+    membaca/menimpa blok `Local\AuroraAudio.SharedParams.v1` milik aplikasi yang sedang berjalan),
+    ditambah 6 check seqlock: mapping unik dibuat/dipetakan, APO membuat instance, lock, menerapkan
+    preamp −12 dB dari blok, dan membaca ulang setelah sequence berubah (flat).
+  - `device_tests`: cek live loopback/playback di-`[skip]` secara jujur bila tidak ada endpoint
+    render default (mis. runner CI); uji pending-params menunggu ± 900 ms agar window analyzer
+    terisi penuh sebelum mengukur RMS (gain EQ +12 dB terukur stabil +12,15…+12,16 dB, bukan lagi
+    terdistorsi onset). Total check native **173** (95 DSP + 31 device + 47 APO).
+- **Hook penandatanganan Authenticode opsional** di `scripts\package.ps1`: resolusi .NET SDK
+  (`AURORA_DOTNET` → `.tools\dotnet\dotnet.exe` → `PATH`) dan opsi `-SignPfx`/`AURORA_SIGN_PFX`
+  (+`AURORA_SIGN_PFX_PASSWORD`), `-SignThumbprint`/`AURORA_SIGN_THUMBPRINT`, `-TimestampUrl`
+  (default `http://timestamp.digicert.com`). Bila aktif, `signtool.exe` (Windows Kits/Signing Tools)
+  menandatangani `payload\AuroraAudio.exe` sebelum arsip payload dan `AuroraAudio.Setup.exe`
+  setelah publish, lalu memverifikasi `Get-AuthenticodeSignature`. Diuji dengan sertifikat
+  self-signed sementara: kedua EXE bertanda tangan (status `UnknownError` karena root belum
+  dipercaya — diharapkan), sandbox install 264 file exit 0 dan `AuroraAudio.exe` terpasang bertanda
+  tangan dengan hash sama dengan payload, sandbox uninstall bersih; sertifikat/PFX uji dihapus dan
+  paket publik tetap **tidak ditandatangani** (SmartScreen warning tetap berlaku).
+- **Aksesibilitas Settings**: toggle "Mulai Otomatis saat Windows Masuk" diberi
+  `AutomationProperties.Name="Mulai otomatis saat Windows masuk"` sehingga dapat ditemukan andal
+  oleh UI Automation.
+- **E2E "Mulai otomatis saat Windows masuk"** (aplikasi terpasang, UI Automation): toggle ON →
+  dialog konfirmasi ditekan "Lanjutkan" → `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`
+  berisi `AuroraAudioProfessional` = `"…\AuroraAudio.exe" --minimized` dan SQLite
+  `app_settings.start_with_windows=true`; perintah Run dijalankan langsung → proses hidup dengan
+  jendela **minimized** dan database terbuka; toggle OFF → nilai Run dihapus dan
+  `start_with_windows=false`. Status akhir mesin: OFF.
+- **Paket final & dokumentasi**: `README.md`, `docs\BUILD.md`, `docs\APO_SETUP.md`,
+  `docs\ARCHITECTURE.md`, `docs\TROUBLESHOOTING.md`, `docs\CHANGELOG.md`, `PROJECT_PLAN.md`, dan
+  `ENVIRONMENT_REPORT.md` diperbarui (CI, build portabel, signing opsional, 173 check native);
+  paket rilis final dibangun ulang tanpa tanda tangan dan diunggah ulang ke GitHub Releases dengan
+  checksum baru di `SHA256SUMS.txt` (ukuran ± 97 MB).
+
 ### Diketahui / Belum Terverifikasi
 
 - **APO system-wide belum terdaftar dan belum diuji pada endpoint nyata**; UI menampilkan
@@ -176,8 +229,12 @@ Rilis awal AURORA AUDIO PROFESSIONAL untuk Windows 10/11 x64.
 - Monitor loopback tidak mengubah output yang terdengar; hanya memproses jalur monitor/analyzer.
 - CPU Usage adalah persentase CPU proses ternormalisasi, bukan beban DSP native murni.
 - Loudness berbasis RMS, bukan LUFS.
-- Aplikasi belum ditandatangani digital; instalasi di mesin bersih tanpa .NET belum diuji manual.
-- Pengujian dilakukan pada satu mesin (Windows 11 Home build 26300, Ryzen 3 4300U, Realtek audio).
+- Aplikasi belum ditandatangani digital (SmartScreen dapat menampilkan peringatan); hook signing
+  Authenticode opsional tersedia di `scripts\package.ps1` dan telah diuji dengan sertifikat
+  self-signed, tetapi rilis publik belum memakai sertifikat tepercaya. Instalasi di mesin bersih
+  tanpa .NET belum diuji manual (installer self-contained sudah diuji di folder terisolasi + CI).
+- Pengujian dilakukan pada satu mesin (Windows 11 Home build 26300, Ryzen 3 4300U, Realtek audio)
+  dan runner GitHub Actions `windows-latest` (Windows Server 2025) untuk build + unit/contract test.
 
 ### Catatan Lingkungan
 
