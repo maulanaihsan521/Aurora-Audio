@@ -74,8 +74,29 @@ internal static class InstallerEngine
         }
         catch
         {
-            TryDeleteDirectory(dir);
+            TryDeleteExtractedPayload(dir);
             throw;
+        }
+    }
+
+    /// <summary>Menghapus folder payload terekstrak dan folder induk sementara bila sudah kosong.</summary>
+    private static void TryDeleteExtractedPayload(string dir)
+    {
+        TryDeleteDirectory(dir);
+        try
+        {
+            string? parent = Path.GetDirectoryName(dir);
+            if (!string.IsNullOrEmpty(parent) &&
+                string.Equals(Path.GetFileName(parent), "AuroraAudioSetup", StringComparison.OrdinalIgnoreCase) &&
+                Directory.Exists(parent) &&
+                Directory.GetFileSystemEntries(parent).Length == 0)
+            {
+                Directory.Delete(parent);
+            }
+        }
+        catch
+        {
+            // Folder induk mungkin sedang dipakai proses installer lain; abaikan.
         }
     }
 
@@ -126,7 +147,7 @@ internal static class InstallerEngine
         }
         finally
         {
-            if (embeddedTemp != null) TryDeleteDirectory(embeddedTemp);
+            if (embeddedTemp != null) TryDeleteExtractedPayload(embeddedTemp);
         }
     }
 

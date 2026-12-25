@@ -212,6 +212,10 @@ Rilis awal AURORA AUDIO PROFESSIONAL untuk Windows 10/11 x64.
   `app_settings.start_with_windows=true`; perintah Run dijalankan langsung → proses hidup dengan
   jendela **minimized** dan database terbuka; toggle OFF → nilai Run dihapus dan
   `start_with_windows=false`. Status akhir mesin: OFF.
+- **Kebersihan temp installer**: setelah ekstraksi payload tertanam, installer kini menghapus
+  `payload-<guid>` **dan** folder induk kosong `%TEMP%\AuroraAudioSetup` (sebelumnya folder induk
+  kosong tersisa). Diverifikasi setelah instalasi sandbox: tidak ada folder `AuroraAudioSetup` /
+  `payload-*` yang tertinggal di `%TEMP%`.
 - **Paket final & dokumentasi**: `README.md`, `docs\BUILD.md`, `docs\APO_SETUP.md`,
   `docs\ARCHITECTURE.md`, `docs\TROUBLESHOOTING.md`, `docs\CHANGELOG.md`, `PROJECT_PLAN.md`, dan
   `ENVIRONMENT_REPORT.md` diperbarui (CI, build portabel, signing opsional, 173 check native);
