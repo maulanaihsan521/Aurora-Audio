@@ -1,0 +1,12 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:conv="clr-namespace:AuroraAudio.Views.Converters">
+    <conv:BoolToVisibilityConverter x:Key="BoolToVisibility"/>
+    <conv:InverseBoolConverter x:Key="InverseBool"/>
+    <conv:StringVisibilityConverter x:Key="StringVisibility"/>
+    <conv:NullVisibilityConverter x:Key="NullVisibility"/>
+    <conv:StringEqualsConverter x:Key="StringEquals"/>
+    <conv:IntEqualsConverter x:Key="IntEquals"/>
+    <conv:IsNotNullConverter x:Key="IsNotNull"/>
+    <conv:StatusToIconConverter x:Key="StatusToIcon"/>
+</ResourceDictionary>

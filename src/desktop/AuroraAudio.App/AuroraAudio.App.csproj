@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>AuroraAudio.App</RootNamespace>
+    <AssemblyName>AuroraAudio</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\..\assets\logos\aurora.ico</ApplicationIcon>
+    <StartupObject>AuroraAudio.App.App</StartupObject>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <PublishSingleFile>false</PublishSingleFile>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\AuroraAudio.Core\AuroraAudio.Core.csproj" />
+    <ProjectReference Include="..\AuroraAudio.Infrastructure\AuroraAudio.Infrastructure.csproj" />
+    <ProjectReference Include="..\AuroraAudio.Services\AuroraAudio.Services.csproj" />
+    <ProjectReference Include="..\AuroraAudio.ViewModels\AuroraAudio.ViewModels.csproj" />
+    <ProjectReference Include="..\AuroraAudio.Views\AuroraAudio.Views.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="..\..\..\assets\logos\aurora.ico" Link="Assets\aurora.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\..\artifacts\native\win-x64\AuroraAudioNative.dll" Link="native\win-x64\AuroraAudioNative.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
+    <None Include="..\..\..\artifacts\native\win-x64\AuroraAudioAPO.dll" Link="native\win-x64\AuroraAudioAPO.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
+  </ItemGroup>
+</Project>

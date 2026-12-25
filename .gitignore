@@ -1,0 +1,20 @@
+# SDK .NET lokal & output build
+.tools/
+**/bin/
+**/obj/
+
+# Artefak build, QA, dan rilis (paket rilis dibagikan lewat GitHub Releases)
+artifacts/build/
+artifacts/native/
+artifacts/release/
+artifacts/qa/
+artifacts/*.zip
+artifacts/*.log
+
+# Database & berkas lokal
+*.db
+*.db-shm
+*.db-wal
+probe.txt
+scripts_inspect.py
+/*.png

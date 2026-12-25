@@ -1,0 +1,164 @@
+<UserControl x:Class="AuroraAudio.Views.Pages.EqualizerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AuroraAudio.Views.Controls"
+             Background="Transparent">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- ============ Action row (band count + preset + reset + save) ============ -->
+        <Grid Grid.Row="0" Height="56" Margin="0,0,0,28">
+            <Border HorizontalAlignment="Left" Background="{DynamicResource CardBrush}" CornerRadius="15"
+                    BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" Padding="5" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Content="10 Band" GroupName="BandCount" Style="{StaticResource PillRadioButtonStyle}"
+                                 IsChecked="{Binding IsBand10, Mode=OneWay}" Command="{Binding SelectBandCountCommand}" CommandParameter="10" MinWidth="76"/>
+                    <RadioButton Content="15 Band" GroupName="BandCount" Style="{StaticResource PillRadioButtonStyle}"
+                                 IsChecked="{Binding IsBand15, Mode=OneWay}" Command="{Binding SelectBandCountCommand}" CommandParameter="15" MinWidth="76"/>
+                    <RadioButton Content="31 Band" GroupName="BandCount" Style="{StaticResource PillRadioButtonStyle}"
+                                 IsChecked="{Binding IsBand31, Mode=OneWay}" Command="{Binding SelectBandCountCommand}" CommandParameter="31" MinWidth="76"/>
+                </StackPanel>
+            </Border>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Grid Width="304" Height="56" Margin="0,0,24,0">
+                    <ComboBox Style="{StaticResource AuroraComboBoxStyle}" Padding="50,0,12,0" Height="56" FontSize="20"
+                              ItemsSource="{Binding Presets}" DisplayMemberPath="Name" SelectedValuePath="Id"
+                              SelectedValue="{Binding CurrentPresetId, Mode=TwoWay}" ToolTip="Pilih preset"/>
+                    <controls:IconControl Kind="Music" Width="21" Height="21" Margin="18,0,0,0"
+                                          HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"
+                                          Foreground="{DynamicResource AccentDarkBrush}"/>
+                </Grid>
+
+                <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding ResetCommand}" Height="56"
+                        Margin="0,0,16,0" Padding="24,0" ToolTip="Kembalikan ke nilai preset aktif">
+                    <StackPanel Orientation="Horizontal">
+                        <controls:IconControl Kind="Reset" Width="20" Height="20" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        <TextBlock Text="Reset" Margin="10,0,0,0" FontWeight="SemiBold" FontSize="16"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    </StackPanel>
+                </Button>
+
+                <Button Style="{StaticResource PrimaryButtonStyle}" Command="{Binding SaveCommand}" Height="56"
+                        MinWidth="156" ToolTip="Simpan perubahan ke preset aktif">
+                    <StackPanel Orientation="Horizontal">
+                        <controls:IconControl Kind="Save" Width="20" Height="20" Foreground="White"/>
+                        <TextBlock Text="{Binding SaveButtonText}" Margin="10,0,0,0" FontWeight="SemiBold" FontSize="16"
+                                   Foreground="White"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- ============ Interactive EQ chart ============ -->
+        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="8,10,8,6" MinHeight="280">
+            <controls:EqChart x:Name="Chart" Curve="{Binding Curve}" Gains="{Binding GraphicGainsView}"
+                              Frequencies="{Binding Frequencies}"/>
+        </Border>
+
+        <!-- ============ Bottom cards ============ -->
+        <Grid Grid.Row="2" Height="172" Margin="0,20,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.22*"/>
+                <ColumnDefinition Width="1*"/>
+                <ColumnDefinition Width="1.31*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Preamp -->
+            <Border Grid.Column="0" Style="{StaticResource CardStyle}" Padding="26,18,26,14" Margin="0,0,20,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <controls:IconControl Kind="Speaker" Width="28" Height="28" Foreground="{DynamicResource AccentBrush}"/>
+                            <TextBlock Text="Preamp" Style="{StaticResource CardTitleStyle}" Margin="14,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding PreampLabel}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                   FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    </Grid>
+                    <StackPanel Grid.Row="1" VerticalAlignment="Center">
+                        <Slider x:Name="PreampSlider" Style="{StaticResource AuroraSliderStyle}" Minimum="-12" Maximum="12"
+                                TickFrequency="0.5" SmallChange="0.5" LargeChange="1" IsSnapToTickEnabled="True"
+                                Value="{Binding PreampDb, Mode=TwoWay}" ToolTip="Preamp −12 dB sampai +12 dB"/>
+                        <Grid Margin="2,8,2,0">
+                            <TextBlock Text="−12 dB" Style="{StaticResource SmallMutedStyle}" FontSize="14" HorizontalAlignment="Left"/>
+                            <TextBlock Text="0 dB" Style="{StaticResource SmallMutedStyle}" FontSize="14" HorizontalAlignment="Center"/>
+                            <TextBlock Text="+12 dB" Style="{StaticResource SmallMutedStyle}" FontSize="14" HorizontalAlignment="Right"/>
+                        </Grid>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Audio mode -->
+            <Border Grid.Column="1" Style="{StaticResource CardStyle}" Padding="22,18,22,18" Margin="0,0,20,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <controls:IconControl Kind="Equalizer" Width="28" Height="28" Foreground="{DynamicResource AccentBrush}"/>
+                        <TextBlock Text="Audio Mode" Style="{StaticResource CardTitleStyle}" Margin="14,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <ComboBox Grid.Row="1" VerticalAlignment="Center" Height="56" FontSize="20" Style="{StaticResource AuroraComboBoxStyle}"
+                              ItemsSource="{Binding AudioModes}" DisplayMemberPath="Name"
+                              SelectedItem="{Binding SelectedAudioMode, Mode=TwoWay}"
+                              ToolTip="Mode kualitas audio (menentukan ukuran FFT analyzer)"/>
+                </Grid>
+            </Border>
+
+            <!-- Quick effects -->
+            <Border Grid.Column="2" Style="{StaticResource CardStyle}" Padding="24,16,24,18">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <controls:IconControl Kind="Bolt" Width="28" Height="28" Foreground="{DynamicResource AccentBrush}"/>
+                            <TextBlock Text="Quick Effects" Style="{StaticResource CardTitleStyle}" Margin="14,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <ToggleButton HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource ToggleSwitchStyle}"
+                                      IsChecked="{Binding QuickEffectsOn, Mode=TwoWay}"
+                                      ToolTip="Aktifkan atau nonaktifkan keempat efek cepat sekaligus"/>
+                    </Grid>
+
+                    <UniformGrid Grid.Row="1" Columns="2" Rows="2" Margin="0,14,0,0">
+                        <ToggleButton Style="{StaticResource QuickEffectButtonStyle}" IsChecked="{Binding BassBoostOn, Mode=TwoWay}" Margin="0,0,7,8">
+                            <StackPanel Orientation="Horizontal">
+                                <controls:IconControl Kind="Equalizer" Width="18" Height="18" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"/>
+                                <TextBlock Text="Bass Boost" Margin="10,0,0,0" FontSize="15" FontWeight="Medium" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"/>
+                            </StackPanel>
+                        </ToggleButton>
+                        <ToggleButton Style="{StaticResource QuickEffectButtonStyle}" IsChecked="{Binding LoudnessOn, Mode=TwoWay}" Margin="7,0,0,8">
+                            <StackPanel Orientation="Horizontal">
+                                <controls:IconControl Kind="Speaker" Width="18" Height="18" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"/>
+                                <TextBlock Text="Loudness" Margin="10,0,0,0" FontSize="15" FontWeight="Medium" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"/>
+                            </StackPanel>
+                        </ToggleButton>
+                        <ToggleButton Style="{StaticResource QuickEffectButtonStyle}" IsChecked="{Binding SurroundOn, Mode=TwoWay}" Margin="0,8,7,0">
+                            <StackPanel Orientation="Horizontal">
+                                <controls:IconControl Kind="Grid" Width="18" Height="18" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"/>
+                                <TextBlock Text="Surround" Margin="10,0,0,0" FontSize="15" FontWeight="Medium" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"/>
+                            </StackPanel>
+                        </ToggleButton>
+                        <ToggleButton Style="{StaticResource QuickEffectButtonStyle}" IsChecked="{Binding LimiterOn, Mode=TwoWay}" Margin="7,8,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <controls:IconControl Kind="Shield" Width="18" Height="18" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"/>
+                                <TextBlock Text="Limiter" Margin="10,0,0,0" FontSize="15" FontWeight="Medium" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"/>
+                            </StackPanel>
+                        </ToggleButton>
+                    </UniformGrid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

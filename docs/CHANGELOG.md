@@ -1,0 +1,155 @@
+# CHANGELOG — AURORA AUDIO PROFESSIONAL
+
+Format mengikuti prinsip [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan
+[Semantic Versioning](https://semver.org/lang/id/).
+
+## [1.0.0] — 2026-12-24 — Stabil
+
+Rilis awal AURORA AUDIO PROFESSIONAL untuk Windows 10/11 x64.
+
+### Ditambahkan
+
+- **UI WPF (.NET 8, MVVM)** dengan 10 halaman: Dashboard, Equalizer, Parametric EQ, Effects,
+  Headphone, Devices, Presets, Diagnostics, Settings, About.
+- Desain setia referensi: palet biru muda, sidebar dengan logo Aurora sudut membulat, font Inter
+  tertanam, kartu radius besar, kontrol gambar kustom (`EqChart`, `CurveChart`, `SpectrumControl`,
+  `WaveBackdrop`, `IconControl`), serta **tema terang dan gelap** yang dapat diganti langsung.
+- **Native C++20 (ABI v1)**:
+  - `DspProcessor`: preamp, EQ grafis 10/15/31 band, EQ parametrik hingga 16 filter, koreksi
+    headphone, bass/treble, stereo width/mono bass/surround, crossfeed, loudness RMS, compressor
+    soft-knee, limiter + safety clamp, sanitasi NaN/Inf, metrik real-time.
+  - `SpectrumAnalyzer`: FFT hingga 8192, 64 band log 20 Hz–20 kHz, snapshot seqlock.
+  - `LoopbackEngine`: WASAPI shared-mode loopback endpoint render default (48 kHz/2 ch/32-bit float
+    pada mesin uji).
+  - `DeviceManager`: enumerasi Core Audio via COM + notifikasi `IMMNotificationClient`.
+  - `AuroraAudioAPO.dll`: EFX APO opsional (CLSID `{7C2E9C4B-6A1F-4E77-9B1E-5B6D1A9F0A01}`),
+    kontrak COM diuji tanpa registry.
+- **SQLite** (`Microsoft.Data.Sqlite`): 10 tabel aplikasi + migrasi berversi + seed idempoten
+  (12 preset pabrik, 6 profil headphone, pengaturan default).
+- **12 preset pabrik**: Flat, Vocal Clarity, Bass Boost, Rock, Pop, Jazz, Classical, Electronic,
+  Hip-Hop, Acoustic, Movie Night, Gaming Immersion — lengkap dengan konfigurasi parametrik/efek.
+- **6 profil headphone**: Flat/Reference, Balanced (Harman-style), Warm & Smooth,
+  Bright & Detailed, Bass Focus, Studio Monitor.
+- **Presets**: simpan/ubah/hapus preset kustom, favorit, filter kategori, import/export JSON
+  dengan validasi & *clamp* (`PresetTransfer`), preset pabrik terlindungi dari penghapusan.
+- **Diagnostics**: 10 pemeriksaan nyata, ringkasan jujur (`Normal`/`Warning`/`Error`/`Not Available`),
+  ekspor laporan, log aktivitas, 18 baris informasi sistem.
+- **Devices**: badge role default yang spesifik (`Default Console`, `Default Comms`,
+  `Default Multimedia`, kombinasi, `Default (All)`) dan label "Belum tersedia." untuk data yang hilang.
+- **Settings**: tema terang/gelap, mode audio (FFT 1024/2048/4096), UI FPS 15/30, opsi mulai
+  bersama Windows (konfirmasi dulu, HKCU Run), buka folder data, reset pengaturan.
+- **Installer/uninstaller per-user** `AuroraAudio.Setup`:
+  - instalasi tanpa admin ke `%LOCALAPPDATA%\Programs\AuroraAudio`, shortcut Start Menu/Desktop,
+    entri Uninstall di HKCU, mode senyap, upgrade di tempat, `--dry-run`, `--sandbox`;
+  - uninstaller aman (memeriksa folder instalasi, opsi `--remove-data`, `--remove-apo`);
+  - pendaftaran APO hanya lewat `--with-apo` + konfirmasi eksplisit, dengan backup JSON dan rollback.
+- **CLI aplikasi**: `--minimized`, `--page`, `--db`, `--screenshot <dir>` + `--pages` + `--theme` +
+  `--width`/`--height` (ukuran off-screen kustom).
+- **Dokumentasi**: `README.md`, `ENVIRONMENT_REPORT.md`, `PROJECT_PLAN.md`, `docs/ARCHITECTURE.md`,
+  `docs/BUILD.md`, `docs/APO_SETUP.md`, `docs/TROUBLESHOOTING.md`, `docs/CHANGELOG.md`,
+  `database/schema.sql`.
+- **QA otomatis**: 96 uji xUnit, 167 check native (95 DSP + 31 device live + 41 APO), 20 screenshot.
+- **Lisensi & repositori publik**: MIT License (`LICENSE`), sumber di
+  <https://github.com/maulanaihsan521/Aurora-Audio>, paket rilis di GitHub Releases.
+- **Bukti uji sinyal live**: multi-tone 100 Hz / 1 kHz / 4 kHz / 10 kHz diputar ke endpoint default;
+  loopback → DSP → analyzer mendeteksi 4 peak sesuai frekuensi, `Peak -4.6 dBFS`,
+  `RMS -12.6 dBFS`, 0 clipped, shared parameter block `Normal` (`artifacts\qa\live-shots`).
+
+### Diperbaiki (selama pengembangan 1.0.0)
+
+- Pembersihan NUL pada string JSON perangkat native (`AuroraAudioNative.dll`).
+- `Preset.ToString()` mengembalikan nama preset.
+- Polling snapshot engine menunggu sample rate tersedia sebelum menampilkan data.
+- Kurva respons EQ grafis dihitung dari koefisien biquad yang sama dengan engine dan hanya
+  mencakup bagian grafis (tanpa preamp/parametrik/headphone/efek).
+- Urutan daftar perangkat dan badge default role yang tidak ambigu.
+- Refresh status APO setelah pembukaan shared block.
+- Tema gelap: `ScreenshotRunner` memaksakan tema CLI setelah inisialisasi; logo sidebar diberi
+  klip sudut membulat; baris Informasi Sistem dan log Diagnostics tidak lagi terpotong.
+- **Refactor** `PresetTransfer` dan `DspState.Clone`/`CopyPresetFieldsFrom` agar aman terhadap null.
+- **Shared parameter block**: kode managed sebelumnya menganggap nilai balik `S_OK` (0) dari
+  `aurora_shared_open`/`aurora_shared_publish` sebagai gagal, sehingga blok tidak pernah
+  dipublikasikan. Diperbaiki menjadi `== 0`; kini `ApplyParams` membuka dan mempublikasikan
+  parameter, dan Diagnostics menampilkan **Shared Parameter Block: Normal** saat monitor berjalan.
+  Ditambahkan uji regresi `ServiceRuntimeTests` (total 82 uji .NET).
+- **Perintah startup Windows**: fallback path diperbaiki dari `AuroraAudio.App.exe` menjadi
+  `AuroraAudio.exe`, dan saat aplikasi dijalankan lewat host `dotnet` perintah Run kini
+  menyertakan path `AuroraAudio.dll` (`"dotnet.exe" "AuroraAudio.dll" --minimized`).
+- **Dokumentasi Diagnostics**: jumlah pemeriksaan dikoreksi menjadi 10 (termasuk SQLite, layanan
+  audio Windows, koreksi headphone, dan pelaporan latency).
+
+### Review stabilitas, performa & tipografi (iterasi 24 Des 2026)
+
+- **Urutan analyzer native diperbaiki**: `LoopbackEngine` kini memberi `SpectrumAnalyzer` sampel
+  loopback mentah **sebelum** `DspProcessor::Process` (in-place). Peak/RMS/64 band analyzer =
+  level **input pra-DSP**; metrik `DspProcessor` = **output pasca-DSP**. Uji live `device_tests`
+  "pending params" kini benar-benar membuktikan EQ +12 dB @ 1 kHz mencapai thread capture
+  (gain terukur +12,1…+14,0 dB); check `device_tests` naik 26 → 31 (total native 167).
+- **Lifecycle & thread-safety**: `AudioEngineService` (lock polling/sampel, CPU 2 Hz dengan
+  `Process` ter-cache, nama perangkat UTF-8 dibandingkan via byte mentah, start gagal terdeteksi
+  dan dihentikan), `DeviceService` (refresh single-flight, gate handle native, dispose aman,
+  event setelah dispose diabaikan), `DashboardViewModel`/`MainViewModel` (halaman non-aktif nol
+  kerja live, koalesensi snapshot via `Interlocked`, label 5 Hz, footer compare-before-notify,
+  item status diperbarui in-place), `SpectrumControl` (kuas/pena/gradien di-cache, di-freeze,
+  dibangun ulang saat tema berganti), `EqChart` (reset drag saat mouse capture hilang),
+  `CurveChart` (penanda memakai warna aksen tema), native `PublishInfo` (nama perangkat UTF-8
+  ter-cache, tanpa `WideCharToMultiByte` tiap publish).
+- **Performa Dashboard**: 7 kartu live memisahkan lapisan bayangan dari lapisan konten; bayangan
+  memakai 3 lapis border transparan (tanpa `DropShadowEffect`) sehingga update 30 Hz tidak
+  me-rasterisasi ulang blur. Halaman statis tetap memakai `CardStyle` asli.
+- **Tipografi**: `FontSize` diseragamkan ke skala bilangan bulat **11·12·13·14·15·16·17·20·22·24**
+  (+28 metrik, 40 judul halaman) di 11 file XAML; teks dasar 14, subjudul halaman 22, judul kartu 20;
+  tidak ada ukuran pecahan.
+- **Hasil ukur (payload Release, sampel 8 detik, mesin uji 4 logical core, UI FPS 30)**:
+  Dashboard 4656 ms → **2000–2750 ms** waktu CPU; **57,9–58,2% → 24,8–33,5%** one-core;
+  14,5% → **6,2–8,4%** CPU ternormalisasi; working set ±145–152 MB. Halaman statis
+  (Equalizer/Presets) berada di kisaran 10–17% one-core dengan variasi antar-run.
+- **Regresi**: 6 uji runtime ViewModel/service + 1 uji DSP reset ditambahkan (xUnit 82 → 89 lulus);
+  20 screenshot terang/gelap diregenerasi tanpa stderr.
+
+### Review responsivitas & jendela (iterasi lanjutan 24–25 Des 2026)
+
+- **Jendela muat di work area kecil / penskalaan 125%**: `MainWindow.FitToWorkArea()` mengecilkan
+  jendela dan menempatkannya di dalam `SystemParameters.WorkArea` saat konstruksi dan `Loaded`.
+  Sebelumnya pada layar 1920×1080 fisik @125% (work area WPF 1536×864 DIP) jendela mengecil ke
+  1520×848 tetapi tetap di posisi pusat lama sehingga title bar dan sidebar terpotong; kini
+  `GetWindowRect` terverifikasi `(8,8)–(1528,856)` dan screenshot layar nyata utuh.
+- **Halaman dapat digulir**: konten halaman di `ShellView` dibungkus `ScrollViewer` (`PageScroll`)
+  dengan `MinHeight` = `ViewportHeight` — tetap mengisi layar referensi, dan dapat digulir pada
+  tinggi jendela lebih kecil (1150×700, 1366×728).
+- **Footer status bar responsif**: grid 3 kolom (`Auto/*/Auto`), teks kiri berelipsis sehingga tidak
+  tumpang-tindih dengan blok "Monitor aktif"/CPU sampai lebar 1150.
+- **Dashboard responsif**: header hero menjadi grid 3 kolom (pill sample rate berelipsis, judul
+  berelipsis), header Spectrum Analyzer 3 kolom dengan subjudul berelipsis; baris 4 metrik memakai
+  `MetricStripPanel` + `MetricStripLayout` (satu baris membagi lebar ekstra secara merata, membungkus
+  ke baris baru saat sempit); detail status membungkus; padding kartu dirapatkan agar Dashboard muat
+  1520×848 tanpa scrollbar dan "Belum tersedia." tidak terpotong di 1150.
+- **Halaman statis**: header Parametric EQ 3 kolom (subjudul berelipsis); kotak pencarian Presets
+  menyusut 140–318 px (`SearchSlot_SizeChanged`) sehingga tombol aksi tidak tertindih dan ringkasan
+  "Aktif" membungkus rapi; judul produk dan judul kartu About membungkus sehingga batas bawah kartu
+  tidak terpotong pada 1150.
+- **QA visual**: opsi `--width <px>` / `--height <px>` pada mode `--screenshot` (820–5000 × 600–3500);
+  dirender dan direview pada 1672×941, 1520×848, 1366×728, 1150×700 (terang & gelap). 7 uji
+  `MetricStripLayoutTests` ditambahkan (xUnit 89 → 96 lulus); build Debug 0 warning/0 error; native
+  167 check tetap lulus; 20 screenshot referensi 1672×941 diregenerasi; instalasi sandbox final
+  (install → live → uninstall) lulus; paket rilis akhir diperbarui.
+
+### Diketahui / Belum Terverifikasi
+
+- **APO system-wide belum terdaftar dan belum diuji pada endpoint nyata**; UI menampilkan
+  `Not Available` / `Registered (not verified)`.
+- **Latency streaming tidak tersedia** pada WASAPI shared mode (ditampilkan "Belum tersedia.",
+  Diagnostics = `Warning`).
+- Shared parameter block dibuka & dipublikasikan oleh aplikasi (Diagnostics `Normal`); pembacaan
+  oleh `AuroraAudioAPO.dll` di dalam `audiodg.exe` lintas sesi belum diuji.
+- Monitor loopback tidak mengubah output yang terdengar; hanya memproses jalur monitor/analyzer.
+- CPU Usage adalah persentase CPU proses ternormalisasi, bukan beban DSP native murni.
+- Loudness berbasis RMS, bukan LUFS.
+- Aplikasi belum ditandatangani digital; instalasi di mesin bersih tanpa .NET belum diuji manual.
+- Pengujian dilakukan pada satu mesin (Windows 11 Home build 26300, Ryzen 3 4300U, Realtek audio).
+
+### Catatan Lingkungan
+
+- Pengembangan dan build akhir dilakukan di `C:\Users\lenovo\Projects\AuroraAudio` karena folder
+  asli `C:\Users\lenovo\Music\APLIKASI AURORA AUDIO` diblokir Windows Defender Controlled Folder
+  Access untuk penulisan. Folder asli tidak dimodifikasi.

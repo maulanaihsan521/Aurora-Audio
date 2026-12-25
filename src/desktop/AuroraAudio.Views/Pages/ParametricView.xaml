@@ -1,0 +1,199 @@
+<UserControl x:Class="AuroraAudio.Views.Pages.ParametricView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AuroraAudio.Views.Controls"
+             Background="Transparent">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="1.28*"/>
+            <ColumnDefinition Width="1*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ============ Response chart ============ -->
+        <Border Grid.Column="0" Style="{StaticResource CardStyle}" Padding="20,18,16,12" Margin="0,0,18,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Respons Parametrik" Style="{StaticResource CardTitleStyle}"/>
+                    <TextBlock Grid.Column="1" Text="kurva gabungan filter aktif" Margin="12,2,12,0" Style="{StaticResource SmallMutedStyle}"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Aktifkan" Margin="0,0,10,0" VerticalAlignment="Center" FontSize="13" FontWeight="Medium"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        <ToggleButton Style="{StaticResource ToggleSwitchStyle}" IsChecked="{Binding ParametricEnabled, Mode=TwoWay}"
+                                      ToolTip="Aktifkan atau lewati seluruh bagian parametric EQ"/>
+                    </StackPanel>
+                </Grid>
+                <TextBlock Grid.Row="1" Margin="0,10,0,2" Style="{StaticResource SmallMutedStyle}"
+                           Text="Skala dB −12 sampai +12 pada 20 Hz–20 kHz. Garis putus-putus menandai frekuensi pusat filter aktif."/>
+                <controls:CurveChart Grid.Row="2" Curve="{Binding Curve}" MarkerFrequencies="{Binding MarkerFrequencies}" MinHeight="260"/>
+            </Grid>
+        </Border>
+
+        <!-- ============ Right column: list + editor ============ -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Style="{StaticResource CardStyle}" Padding="20,16,16,12">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid Margin="0,0,4,10">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Filter Parametrik" Style="{StaticResource CardTitleStyle}" FontSize="16"/>
+                            <Border Style="{StaticResource PillBorderStyle}" Margin="10,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding ActiveCountText}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentDarkBrush}"/>
+                            </Border>
+                        </StackPanel>
+                        <Button Style="{StaticResource SmallPrimaryButtonStyle}" HorizontalAlignment="Right" Command="{Binding AddFilterCommand}"
+                                ToolTip="Tambah filter parametrik (maksimum 16)">
+                            <StackPanel Orientation="Horizontal">
+                                <controls:IconControl Kind="Plus" Width="15" Height="15" Foreground="White"/>
+                                <TextBlock Text="Tambah" Margin="6,0,0,0" FontSize="13" FontWeight="SemiBold" Foreground="White"/>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
+                    <Grid Grid.Row="1">
+                        <ListBox Style="{StaticResource AuroraListBoxStyle}" ItemsSource="{Binding Filters}" SelectedItem="{Binding SelectedFilter, Mode=TwoWay}"
+                                 ItemContainerStyle="{StaticResource CardListItemStyle}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <ToggleButton Grid.Column="0" Style="{StaticResource SmallToggleSwitchStyle}" IsChecked="{Binding Enabled, Mode=TwoWay}"
+                                                      VerticalAlignment="Center" Margin="0,0,12,0" ToolTip="Aktif / nonaktifkan filter"/>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding TypeName}" FontSize="14" FontWeight="SemiBold"/>
+                                            <TextBlock Margin="0,2,0,0" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}">
+                                                <Run Text="{Binding FrequencyLabel, Mode=OneWay}"/><Run Text=" • Q "/><Run Text="{Binding QLabel, Mode=OneWay}"/>
+                                            </TextBlock>
+                                        </StackPanel>
+                                        <Border Grid.Column="2" Background="{DynamicResource AccentSoftBrush}" CornerRadius="9" Padding="9,4" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding GainLabel}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentDarkBrush}"/>
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
+                                    Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
+                            <controls:IconControl Kind="Parametric" Width="38" Height="38" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Belum ada filter parametrik" Margin="0,12,0,0" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Tekan Tambah untuk membuat filter Peak pada 1 kHz." Margin="0,4,0,0" Style="{StaticResource SmallMutedStyle}" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="20,14,20,16" Margin="0,16,0,0" MinHeight="286">
+                <Grid>
+                    <!-- Placeholder -->
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
+                                Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}">
+                        <TextBlock Text="Pilih filter untuk mengedit" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Atau tambahkan filter baru ke daftar." Margin="0,4,0,0" Style="{StaticResource SmallMutedStyle}" HorizontalAlignment="Center"/>
+                    </StackPanel>
+
+                    <!-- Editor -->
+                    <Grid Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="0,0,0,8">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <controls:IconControl Kind="Sliders" Width="19" Height="19" Foreground="{DynamicResource AccentBrush}"/>
+                                <TextBlock Text="Edit Filter" Margin="9,0,0,0" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <Button Style="{StaticResource DangerGhostButtonStyle}" HorizontalAlignment="Right" Padding="8,5"
+                                    Command="{Binding RemoveFilterCommand}" ToolTip="Hapus filter terpilih">
+                                <controls:IconControl Kind="Trash" Width="17" Height="17" Foreground="{DynamicResource DangerBrush}"/>
+                            </Button>
+                        </Grid>
+
+                        <!-- Type -->
+                        <Grid Grid.Row="1" Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="86"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Tipe" VerticalAlignment="Center" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            <ComboBox Grid.Column="1" Style="{StaticResource AuroraComboBoxStyle}" MinHeight="40" FontSize="13"
+                                      ItemsSource="{Binding SelectedFilter.TypeNames}" SelectedIndex="{Binding SelectedFilter.TypeIndex, Mode=TwoWay}"/>
+                        </Grid>
+
+                        <!-- Frequency -->
+                        <Grid Grid.Row="2" Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="86"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="86"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Frekuensi" VerticalAlignment="Center" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            <Slider Grid.Column="1" Style="{StaticResource AuroraSliderStyle}" Minimum="20" Maximum="20000" SmallChange="10" LargeChange="500"
+                                    Value="{Binding SelectedFilter.FrequencyHz, Mode=TwoWay}" VerticalAlignment="Center" ToolTip="Frekuensi pusat (20 Hz – 20 kHz)"/>
+                            <Border Grid.Column="2" Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="10" Height="34" Margin="10,0,0,0">
+                                <TextBox Text="{Binding SelectedFilter.FrequencyHz, Mode=TwoWay, StringFormat={}{0:0}, UpdateSourceTrigger=LostFocus}"
+                                         Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextPrimaryBrush}" FontWeight="SemiBold"
+                                         FontSize="13" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Padding="8,0" CaretBrush="{DynamicResource AccentBrush}"
+                                         ToolTip="Ketik nilai Hz lalu tekan Enter/Tab"/>
+                            </Border>
+                        </Grid>
+
+                        <!-- Gain -->
+                        <Grid Grid.Row="3" Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="86"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="86"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Gain" VerticalAlignment="Center" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            <Slider Grid.Column="1" Style="{StaticResource AuroraSliderStyle}" Minimum="-18" Maximum="18" SmallChange="0.5" LargeChange="1"
+                                    Value="{Binding SelectedFilter.GainDb, Mode=TwoWay}" VerticalAlignment="Center" ToolTip="Gain −18 sampai +18 dB"/>
+                            <TextBlock Grid.Column="2" Text="{Binding SelectedFilter.GainLabel}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                       FontSize="13" FontWeight="SemiBold" Margin="0,0,4,0"/>
+                        </Grid>
+
+                        <!-- Q -->
+                        <Grid Grid.Row="4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="86"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="86"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Q Factor" VerticalAlignment="Center" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            <Slider Grid.Column="1" Style="{StaticResource AuroraSliderStyle}" Minimum="0.1" Maximum="12" SmallChange="0.05" LargeChange="0.5"
+                                    Value="{Binding SelectedFilter.Q, Mode=TwoWay}" VerticalAlignment="Center" ToolTip="Faktor Q 0.10 – 12.00"/>
+                            <TextBlock Grid.Column="2" Text="{Binding SelectedFilter.QLabel}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                       FontSize="13" FontWeight="SemiBold" Margin="0,0,4,0"/>
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

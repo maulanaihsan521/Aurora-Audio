@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>AuroraAudio.Views</RootNamespace>
+    <AssemblyName>AuroraAudio.Views</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\AuroraAudio.Core\AuroraAudio.Core.csproj" />
+    <ProjectReference Include="..\AuroraAudio.ViewModels\AuroraAudio.ViewModels.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="..\..\..\assets\fonts\Inter-Regular.ttf" Link="Assets\Fonts\Inter-Regular.ttf" />
+    <Resource Include="..\..\..\assets\fonts\Inter-Medium.ttf" Link="Assets\Fonts\Inter-Medium.ttf" />
+    <Resource Include="..\..\..\assets\fonts\Inter-SemiBold.ttf" Link="Assets\Fonts\Inter-SemiBold.ttf" />
+    <Resource Include="..\..\..\assets\fonts\Inter-Bold.ttf" Link="Assets\Fonts\Inter-Bold.ttf" />
+    <Resource Include="..\..\..\assets\logos\aurora-logo-sidebar.png" Link="Assets\Logos\aurora-logo-sidebar.png" />
+    <Resource Include="..\..\..\assets\logos\aurora-mark-ui.png" Link="Assets\Logos\aurora-mark-ui.png" />
+    <Resource Include="..\..\..\assets\logos\aurora-icon-512.png" Link="Assets\Logos\aurora-icon-512.png" />
+    <Resource Include="..\..\..\assets\logos\aurora-icon-256.png" Link="Assets\Logos\aurora-icon-256.png" />
+    <Resource Include="..\..\..\assets\logos\aurora-icon-dark-512.png" Link="Assets\Logos\aurora-icon-dark-512.png" />
+    <Resource Include="..\..\..\assets\logos\aurora.ico" Link="Assets\Logos\aurora.ico" />
+  </ItemGroup>
+</Project>

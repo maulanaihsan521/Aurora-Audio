@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <RootNamespace>AuroraAudio.Services</RootNamespace>
+    <AssemblyName>AuroraAudio.Services</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\AuroraAudio.Core\AuroraAudio.Core.csproj" />
+    <ProjectReference Include="..\AuroraAudio.Infrastructure\AuroraAudio.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>
