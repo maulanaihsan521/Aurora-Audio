@@ -9,10 +9,23 @@
 
 #include "aurora_api.h"
 #include <windows.h>
+#include <string>
 
 namespace aurora {
 
 constexpr wchar_t kSharedParamsName[] = L"Local\\AuroraAudio.SharedParams.v1";
+
+/*
+ * Nama mapping yang dipakai bersama oleh bridge aplikasi dan APO. Default-nya
+ * kSharedParamsName; environment AURORA_SHARED_PARAMS_NAME hanya untuk tes
+ * (nama unik agar tes tidak membaca/menimpa blok aplikasi yang sedang berjalan).
+ */
+inline std::wstring SharedParamsMappingName() {
+    wchar_t buffer[256];
+    const DWORD length = GetEnvironmentVariableW(L"AURORA_SHARED_PARAMS_NAME", buffer, 256);
+    if (length > 0 && length < 256) return std::wstring(buffer, length);
+    return std::wstring(kSharedParamsName);
+}
 constexpr DWORD kSharedParamsMagic = 0x41555231u; /* 'AUR1' */
 constexpr LONG kSharedParamsVersion = 1;
 

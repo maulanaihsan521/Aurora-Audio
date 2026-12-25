@@ -219,7 +219,8 @@ HRESULT AuroraApo::LockForProcess(UINT32 u32NumInputConnections, APO_CONNECTION_
     lastSharedSeq_ = -1;
 
     CloseSharedBlock();
-    sharedMapping_ = OpenFileMappingW(FILE_MAP_READ, FALSE, kSharedParamsName);
+    const std::wstring mappingName = SharedParamsMappingName();
+    sharedMapping_ = OpenFileMappingW(FILE_MAP_READ, FALSE, mappingName.c_str());
     if (sharedMapping_) {
         sharedBlock_ = static_cast<const SharedParamsBlock*>(
             MapViewOfFile(sharedMapping_, FILE_MAP_READ, 0, 0, sizeof(SharedParamsBlock)));

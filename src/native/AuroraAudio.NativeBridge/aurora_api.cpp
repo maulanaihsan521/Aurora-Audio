@@ -205,8 +205,9 @@ AURORA_API int32_t AURORA_CALL aurora_devices_refresh(void* handle) {
 AURORA_API int32_t AURORA_CALL aurora_shared_open(void) {
     std::lock_guard<std::mutex> lock(g_sharedMutex);
     if (g_sharedView) return S_OK;
+    const std::wstring mappingName = aurora::SharedParamsMappingName();
     HANDLE mapping = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0,
-                                        sizeof(aurora::SharedParamsBlock), aurora::kSharedParamsName);
+                                        sizeof(aurora::SharedParamsBlock), mappingName.c_str());
     if (!mapping) return static_cast<int32_t>(HRESULT_FROM_WIN32(GetLastError()));
     const bool fresh = GetLastError() != ERROR_ALREADY_EXISTS;
     auto* view = static_cast<aurora::SharedParamsBlock*>(MapViewOfFile(mapping, FILE_MAP_ALL_ACCESS, 0, 0,

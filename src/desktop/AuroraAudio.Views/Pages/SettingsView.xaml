@@ -97,7 +97,8 @@
                                         <TextBlock Text="Menambahkan entri HKCU Run (perlu konfirmasi). Menjalankan aplikasi dengan --minimized." Style="{StaticResource SettingDescStyle}"/>
                                     </StackPanel>
                                     <ToggleButton Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                  IsChecked="{Binding StartWithWindows, Mode=TwoWay}" ToolTip="Aktif/nonaktifkan mulai otomatis (HKCU Run)"/>
+                                                  IsChecked="{Binding StartWithWindows, Mode=TwoWay}" ToolTip="Aktif/nonaktifkan mulai otomatis (HKCU Run)"
+                                                  AutomationProperties.Name="Mulai otomatis saat Windows masuk"/>
                                 </Grid>
                             </Border>
                         </StackPanel>

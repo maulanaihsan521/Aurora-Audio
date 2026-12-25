@@ -3,11 +3,13 @@
  *
  * These tests exercise AuroraAudioAPO.dll in-process WITHOUT touching the
  * registry: DllGetClassObject -> IClassFactory -> APO instance.  They verify
- * the COM surface and the real-time processing contract only.  System-wide
- * activation via the Windows audio engine is NOT covered here and remains
- * unverified until an administrator registers the APO on a real endpoint.
+ * the COM surface, the real-time processing contract and the shared-parameter
+ * seqlock path (using a unique mapping name so a running app cannot interfere).
+ * System-wide activation via the Windows audio engine is NOT covered here and
+ * remains unverified until an administrator registers the APO on a real endpoint.
  */
 #include "../AuroraAudio.APO/AuroraApo.h"
+#include "../common/aurora_shared.h"
 
 #include <windows.h>
 #include <audioenginebaseapo.h>
@@ -20,6 +22,7 @@
 #include <atomic>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <limits>
 #include <string>
@@ -116,6 +119,9 @@ WAVEFORMATEX MakePcm16Format(int sr, int channels) {
 int main(int argc, char** argv) {
     std::printf("AURORA AUDIO APO contract tests (NO registry changes)\n");
     const char* dllPath = argc > 1 ? argv[1] : "AuroraAudioAPO.dll";
+    /* Isolasi dari blok shared milik aplikasi yang sedang berjalan: pakai nama mapping unik tes. */
+    const std::wstring sharedName = L"Local\\AuroraAudio.SharedParams.test-" + std::to_wstring(GetCurrentProcessId());
+    _wputenv_s(L"AURORA_SHARED_PARAMS_NAME", sharedName.c_str());
     const HRESULT hrCo = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
 
     HMODULE module = LoadLibraryA(dllPath);
@@ -338,6 +344,81 @@ int main(int argc, char** argv) {
     rt->APOProcess(1, inProps, 1, outProps);
     Check(std::fabs(o96[0] - 0.1f) < 1e-5f, "96 kHz unity pass-through");
     cfg->UnlockForProcess();
+
+    /* Shared-parameter seqlock path on a unique mapping (never the live app's block). */
+    {
+        HANDLE mapping = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0,
+                                            sizeof(aurora::SharedParamsBlock), sharedName.c_str());
+        const bool createdNew = mapping != nullptr && GetLastError() != ERROR_ALREADY_EXISTS;
+        Check(createdNew, "test shared mapping created (unique name)");
+        auto* block = mapping ? static_cast<aurora::SharedParamsBlock*>(
+            MapViewOfFile(mapping, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(aurora::SharedParamsBlock))) : nullptr;
+        Check(block != nullptr, "test shared mapping mapped");
+        if (block) {
+            std::memset(block, 0, sizeof(aurora::SharedParamsBlock));
+            block->magic = aurora::kSharedParamsMagic;
+            block->version = aurora::kSharedParamsVersion;
+            AuroraDspParams preampCut{};
+            preampCut.preampDb = -12.0;
+            aurora::SharedParamsWrite(block, preampCut);
+
+            IAudioProcessingObject* apo2raw = nullptr;
+            hr = factory->CreateInstance(nullptr, __uuidof(IAudioProcessingObject),
+                                         reinterpret_cast<void**>(&apo2raw));
+            Check(hr == S_OK && apo2raw != nullptr, "shared-params APO instance created");
+            IAudioProcessingObjectConfiguration* cfg2 = nullptr;
+            IAudioProcessingObjectRT* rt2 = nullptr;
+            if (apo2raw) {
+                apo2raw->QueryInterface(__uuidof(IAudioProcessingObjectConfiguration), reinterpret_cast<void**>(&cfg2));
+                apo2raw->QueryInterface(__uuidof(IAudioProcessingObjectRT), reinterpret_cast<void**>(&rt2));
+            }
+
+            std::vector<float> in2(480 * 2, 0.25f), out2(480 * 2, 0.0f);
+            APO_CONNECTION_DESCRIPTOR dIn2{};
+            dIn2.Type = APO_CONNECTION_BUFFER_TYPE_EXTERNAL;
+            dIn2.pBuffer = reinterpret_cast<UINT_PTR>(in2.data());
+            dIn2.u32MaxFrameCount = 480;
+            dIn2.pFormat = mt48;
+            dIn2.u32Signature = APO_CONNECTION_DESCRIPTOR_SIGNATURE;
+            APO_CONNECTION_DESCRIPTOR dOut2 = dIn2;
+            dOut2.pBuffer = reinterpret_cast<UINT_PTR>(out2.data());
+            APO_CONNECTION_DESCRIPTOR* inList2[1] = {&dIn2};
+            APO_CONNECTION_DESCRIPTOR* outList2[1] = {&dOut2};
+            APO_CONNECTION_PROPERTY pIn2{};
+            pIn2.pBuffer = dIn2.pBuffer;
+            pIn2.u32ValidFrameCount = 480;
+            pIn2.u32BufferFlags = BUFFER_VALID;
+            pIn2.u32Signature = APO_CONNECTION_PROPERTY_SIGNATURE;
+            APO_CONNECTION_PROPERTY pOut2{};
+            pOut2.pBuffer = dOut2.pBuffer;
+            pOut2.u32ValidFrameCount = 0;
+            pOut2.u32BufferFlags = BUFFER_INVALID;
+            pOut2.u32Signature = APO_CONNECTION_PROPERTY_SIGNATURE;
+            APO_CONNECTION_PROPERTY* inProps2[1] = {&pIn2};
+            APO_CONNECTION_PROPERTY* outProps2[1] = {&pOut2};
+
+            Check(cfg2 && rt2 && cfg2->LockForProcess(1, inList2, 1, outList2) == S_OK,
+                  "APO locks with shared-params block present");
+            if (rt2) rt2->APOProcess(1, inProps2, 1, outProps2);
+            const float expectedCut = 0.25f * 0.2511886f; /* -12 dB preamp */
+            Check(std::fabs(out2[0] - expectedCut) < 0.002f, "shared params applied: preamp -12 dB");
+
+            AuroraDspParams flat{};
+            aurora::SharedParamsWrite(block, flat);
+            std::fill(out2.begin(), out2.end(), 0.0f);
+            if (rt2) rt2->APOProcess(1, inProps2, 1, outProps2);
+            Check(std::fabs(out2[0] - 0.25f) < 1e-4f, "shared params re-read after sequence change (flat)");
+
+            if (cfg2) {
+                cfg2->UnlockForProcess();
+                cfg2->Release();
+            }
+            if (rt2) rt2->Release();
+            if (apo2raw) apo2raw->Release();
+            UnmapViewOfFile(block);
+        }
+        if (mapping) CloseHandle(mapping);
+    }
 
     mt48->Release();
     mt96->Release();
