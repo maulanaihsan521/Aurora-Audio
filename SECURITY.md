@@ -1,21 +1,27 @@
 # Security Policy
 
-## Supported Versions
+## Versi yang Didukung
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
+| Versi | Didukung |
+| --- | --- |
+| 1.0.x | :white_check_mark: |
+| < 1.0 | :x: |
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+## Melaporkan Kerentanan
 
-## Reporting a Vulnerability
+- **Jangan** membuka Issue publik untuk masalah keamanan yang belum diperbaiki.
+- Gunakan **GitHub Security Advisories**: buka tab **Security** repositori ini → **Report a vulnerability**
+  (laporan bersifat privat dan hanya terlihat oleh maintainer).
+- Sertakan langkah reproduksi, versi Aurora Audio (terlihat di halaman About / `CHANGELOG`),
+  dan dampak yang Anda perkirakan.
+- Laporan akan ditinjau dan dijawab secepatnya; perbaikan dirilis sebagai versi baru beserta
+  catatan di `docs/CHANGELOG.md`.
 
-Use this section to tell people how to report a vulnerability.
+## Catatan Keamanan Aplikasi
 
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+- Aurora Audio berjalan **per-user tanpa hak Administrator**; pendaftaran APO system-wide hanya
+  dilakukan bila diminta eksplisit (`--with-apo --confirm-apo`) dan membutuhkan hak Administrator.
+- Aplikasi tidak memuat kunci API, token, atau sertifikat penandatanganan. Database pengguna
+  disimpan lokal di `%LOCALAPPDATA%\AuroraAudio`.
+- Paket rilis **belum ditandatangani digital**; verifikasi SHA-256 terhadap `SHA256SUMS.txt`
+  sebelum memasang.
